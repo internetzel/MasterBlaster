@@ -103,7 +103,10 @@ Function SendNetMsg(msgType, data$, senderID, receiverID = 0, reliable = 1)
 	EndIf
 	
 	' Clean up message object to prevent memory leak
-	CloseGNetObject(msg)
+	Select GNetObjectState(msg)
+		Case GNET_CREATED, GNET_MODIFIED, GNET_SYNCED
+			CloseGNetObject(msg)
+	EndSelect
 End Function
 
 
@@ -144,7 +147,10 @@ Function RecvNetMsg()
 			netmsg_queue.AddLast(net_msg)
 			
 			' Clean up message object to prevent memory leak
-			CloseGNetObject(msg_obj)
+			Select GNetObjectState(msg_obj)
+				Case GNET_CREATED, GNET_MODIFIED, GNET_SYNCED
+					CloseGNetObject(msg_obj)
+			EndSelect
 		Next
 	EndIf
 	
@@ -366,7 +372,10 @@ End Function
 Function StopNetGame()
 	' Close local player object
 	If gnet_player <> Null Then
-		CloseGNetObject(gnet_player)
+		Select GNetObjectState(gnet_player)
+			Case GNET_CREATED, GNET_MODIFIED, GNET_SYNCED
+				CloseGNetObject(gnet_player)
+		EndSelect
 		gnet_player = Null
 	EndIf
 	
