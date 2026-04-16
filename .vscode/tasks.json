@@ -13,7 +13,7 @@
 			"quick": false,
 			"hidpi": true,
 			"architecture": "x64",
-			"target": "macos",
+			"target": "win32",
 			"debug": false,
 			"group": {
 				"kind": "build",
