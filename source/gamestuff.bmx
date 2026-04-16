@@ -1351,11 +1351,11 @@ Function InitRound()
 	If (MaxMusic<>0) And (Music_On) Then
 		Local z=Rand(MaxMusic)-1
 'DebugLog "loading music :"+MusicFile$[z]
-		If(gSpecialRound)
-		  LoadSample(0,"music/other/Nils Feske-test.rns.wav",True)
-		Else
+'		If(gSpecialRound)
+'		  LoadSample(0,"music/other/Nils Feske-test.rns.wav",True)
+'		Else
 			LoadSample(0,"music/ingame/"+MusicFile$[z],True)
-		EndIf
+'		EndIf
 		
 		SetChannelVolume wav_id[0],musicvolume
 	EndIf

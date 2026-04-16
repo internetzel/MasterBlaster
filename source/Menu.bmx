@@ -1468,7 +1468,7 @@ Function Menu_DrawBombs(action$,action2$="")
 		MidHandleImage MenuBlue.Image
 		SetMaskColor 0,0,0
 		
-		MenuBlue.Sound = LoadSound("Player.blue.ogg")
+		MenuBlue.Sound = LoadSound("player/blue.ogg")
 		
 		'Red Bomb
 		MenuRedBomb  = New T_MenuRedBomb
