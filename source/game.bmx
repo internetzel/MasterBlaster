@@ -1435,7 +1435,7 @@ End Function
 '--------------------------------------------------------------------------------------- DrawMap
 Function DrawMap()
 		
-		
+	SetMaskColor 43,108,3
 	For Local y=0 To Levely
 		For Local x=0 To LevelX
 
@@ -1459,6 +1459,7 @@ Function DrawMap()
 			DrawImage Im_Items,C_OffX + Thing.x, Thing.y, Anim_Items[Thing.Anim].Frame
 		EndIf
 	Next
+	SetMaskColor 0,0,0
 
 End Function
 
@@ -2528,7 +2529,9 @@ Function WheelOfFortune()
 
     If (ready>0) Then
 			ready=ready+1
+			SetMaskColor 43,108,3
 			DrawImage Im_Items,400,50,98
+			SetMaskColor 0,0,0
 		EndIf
 		
 		

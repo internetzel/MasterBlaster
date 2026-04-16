@@ -27,6 +27,16 @@ Global netgame_active = False
 
 
 '-----------------------------------------------------------------------------------------------
+' Ensure the message queue exists before use
+'-----------------------------------------------------------------------------------------------
+Function NetMsg_EnsureQueue()
+	If netmsg_queue = Null Then
+		netmsg_queue = New TObjectList
+	EndIf
+End Function
+
+
+'-----------------------------------------------------------------------------------------------
 ' SendNetMsg - Send a network message (mock version)
 '
 ' Parameters:
@@ -66,6 +76,7 @@ End Function
 ' This mock implementation retrieves the next message from the queue
 '-----------------------------------------------------------------------------------------------
 Function RecvNetMsg()
+	NetMsg_EnsureQueue()
 	If netmsg_queue.Count() > 0 Then
 		netmsg_current = T_NetMsg(netmsg_queue.First())
 		netmsg_queue.RemoveFirst()
@@ -132,6 +143,7 @@ End Function
 ' This function is useful for unit testing and simulating received network messages
 '-----------------------------------------------------------------------------------------------
 Function NetMsg_QueueMessage(msgType, data$, senderID, receiverID = 0, reliable = 1)
+	NetMsg_EnsureQueue()
 	Local msg:T_NetMsg = New T_NetMsg
 	msg.msgType = msgType
 	msg.msgData$ = data$
@@ -156,6 +168,7 @@ End Function
 ' NetMsg_ClearQueue - Clear all pending messages from the queue
 '-----------------------------------------------------------------------------------------------
 Function NetMsg_ClearQueue()
+	NetMsg_EnsureQueue()
 	netmsg_queue.Clear()
 	netmsg_current = Null
 End Function
@@ -167,6 +180,7 @@ End Function
 ' Returns: Integer count of messages waiting to be received
 '-----------------------------------------------------------------------------------------------
 Function NetMsg_QueueSize()
+	NetMsg_EnsureQueue()
 	Return netmsg_queue.Count()
 End Function
 

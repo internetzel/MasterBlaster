@@ -810,7 +810,9 @@ Function Menu_DrawFrames()
 				DrawText WinsNeeded,Frame.x1+20,Frame.y1-3
 				
 			ElseIf Left$(Frame.name,1)="!" Then
+				SetMaskColor 43,108,3
 				DrawImage(Im_Items,Frame.x1-25,Frame.y1+8,Anim_Items[Frame.TextOffset].Frame)			
+				SetMaskColor 0,0,0
 				Local z%=Int(Mid$(Frame.name,2,2))
 				Menu_PrintItem(Frame.x1+20,Frame.y1-3,z)
       EndIf
@@ -1587,7 +1589,11 @@ Function Menu_DrawBombs(action$,action2$="")
 				MenuRedBomb.speedx=0
 				MenuRedBomb.speedy=0
 			Else
-		  	If action2<>"explodeallupdate" Then DrawImage Im_Items,MenuRedBomb.posx,MenuRedBomb.posy,Anim_Items[MenuRedBomb.anim].Frame
+		  	If action2<>"explodeallupdate" Then
+				SetMaskColor 43,108,3
+				DrawImage Im_Items,MenuRedBomb.posx,MenuRedBomb.posy,Anim_Items[MenuRedBomb.anim].Frame
+				SetMaskColor 0,0,0
+			EndIf
 			EndIf
 			Local diffx# = xmouse - MenuRedBomb.posx
 			Local diffy# = ymouse - MenuRedBomb.posy
@@ -1784,6 +1790,7 @@ Function Shop_Shop()
 		fY#=0
 		fH#=0
 		Local q=Player.Coins
+		SetMaskColor 43,108,3
 		While fH<=Z
 			Local F=Z-fH
 			For Local x=1 To F
@@ -1795,7 +1802,7 @@ Function Shop_Shop()
 			fH#=fH+1
 			fy#=(fH / 2)*(fH+1)
 		Wend
-
+		SetMaskColor 0,0,0
 		
 		DrawImage Im_Player[Player.Image].Image,400,100,0
 		DrawText Player.Name$,400-TextWidth(Player.Name$)/2,50
@@ -1900,6 +1907,7 @@ Function Shop_Joiner()
 			fY#=0
 			fH#=0
 			Local q=Player.Coins
+			SetMaskColor 43,108,3
 			While fH<=Z
 				Local F=Z-fH
 				For Local x=1 To F
@@ -1911,6 +1919,7 @@ Function Shop_Joiner()
 				fH#=fH+1
 				fy#=(fH / 2)*(fH+1)
 			Wend
+			SetMaskColor 0,0,0
 				
 			Shop_HandleCursor()
 

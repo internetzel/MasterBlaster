@@ -2059,7 +2059,6 @@ AutoImageFlags MASKEDIMAGE | FILTEREDIMAGE
 	SetRenderImage(CreateRenderImage(UInt(ImageWidth(Im_Image)),UInt(ImageHeight(Im_Image))))						' cut the first line/row
 '	SetMaskColor 19,55,51
 	SetMaskColor 43,108,3
-	SetClsColor 43,108,3
 	Cls
 	SetColor 255,255,255
 	DrawImage(Im_Image,0,0)
