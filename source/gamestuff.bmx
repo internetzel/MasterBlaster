@@ -3247,41 +3247,44 @@ SetRenderImage(Null)
 TileImage blurpage,0,0
 End Function
 
+'-----------------------------------------------------------------------------------------------	
+Function updatealpha(alpha)
+
+		If alpha < 0 Then alpha = 0
+		If alpha > 255 Then alpha = 255
+		Local previousBlend = GetBlend()
+		Local r%,g%,b%
+		GetColor(r,g,b)
+		SetBlend(ALPHABLEND)
+		SetColor 0,0,0
+		SetAlpha Float(alpha) / 255.0
+		DrawRect 0,0,C_ScreenX,C_ScreenY
+		SetAlpha 1.0
+		SetColor r,g,b
+		SetBlend(previousBlend)
+
+End Function
 
 
 '-----------------------------------------------------------------------------------------------	
-Function fadegamma(action$)
+Function fadealpha(action$)
 
 	Select action$
 	Case "init"
 	  gamma_cnt = 0
-	  For Local i = 0 To 255
-	  	'setgamma i,i,i,i,i,i TODO: how to set gamma values?
-	  Next
-	  'updategamma
 	  Return 1
 	Case "darken"
+		updatealpha(gamma_cnt)
 		If gamma_cnt < 255
-			For Local i=0 To 255
-	  		Local gamma =i-gamma_cnt
-	  		If gamma < 0 Then gamma = 0
-	  		'setgamma i,i,i,gamma,gamma,gamma
-			Next
 			gamma_cnt = gamma_cnt +8
-			'updategamma
 			Return 0
 		Else
 			Return 1
-		EndIf	
+		EndIf
 	Case "lighten"
+		updatealpha(255 + gamma_cnt)
 		If gamma_cnt > -255
-			For Local i=0 To 255
-	  		Local gamma =i-gamma_cnt-255
-	  		If gamma < 0 Then gamma = 0
-	  		'setgamma i,i,i,gamma,gamma,gamma
-			Next
 			gamma_cnt = gamma_cnt -8
-			'updategamma
 			Return 0
 		Else
 			Return 1

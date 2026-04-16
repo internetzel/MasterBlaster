@@ -1838,13 +1838,17 @@ Function ShowWins()
 	PixelSwarmInit(1,0,0,0,0,2,1,800,600,2)
 	If Joke Then PixelSwarmInit(2,0,0,0,0,2,1,800,600,0)
 	
+	Local fadeDone
   Repeat
   	NET_Listen()
   	Cls	
+		Local fadeAction$ = ""
 		Select state
 			Case 0
-			If (fadegamma("lighten"))			
+			fadeAction$ = "lighten"
+			If fadeDone			
 				PlayWav(WAV_Fanfare,0,0)
+				fadeDone = False
 				state = 10
 			EndIf			
 			Case 10			
@@ -1921,7 +1925,11 @@ Function ShowWins()
 			EndIf
 												
 			Case 30
-			If fadegamma("darken")  Then state = 500	
+			fadeAction$ = "darken"	
+			If fadeDone
+				fadeDone = False
+				state = 500	
+			EndIf
 				
 		End Select
 		
@@ -1950,6 +1958,10 @@ Function ShowWins()
 			SetColor 255,255,255
 			DrawRectFrame 150,275,500,50
 			DrawText "Hey guys, it was only a joke, so cool down!!!",400-TextWidth("Hey guys, it was only a joke, so cool down!!!")/2,300-TextHeight("Hey guys, it was only a joke, so cool down!!!")/2
+		EndIf
+		
+		If fadeAction$<>"" Then
+			fadeDone = fadealpha(fadeAction$)
 		EndIf
 		
 		WaitTimer(Timer)
