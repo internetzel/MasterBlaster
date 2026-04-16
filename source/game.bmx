@@ -1773,7 +1773,7 @@ Function ShowWins()
   Local Font2:TImageFont=LoadImageFont( "font/ComicRelief-Regular.ttf",11,SMOOTHFONT )
   Local state = 0
   Local time = MilliSecs()
-	fadegamma("init")
+	fadealpha("init")
 	
 	'Glitter Cups
 	Cls
@@ -1888,13 +1888,13 @@ Function ShowWins()
 							PlayWav(Wav_PUp_Q_InputInverted,0,0)		
 						Else	
 							state = 30
-							fadegamma("init")
+							fadealpha("init")
 							SetStatus(C___BEGINGAME)
 						EndIf			
 					EndIf
 				ElseIf GameStatus<>C___WINS
 					state = 30
-					fadegamma("init")
+					fadealpha("init")
 				EndIf
 			Next
 
@@ -1921,7 +1921,7 @@ Function ShowWins()
 			
 			If (time + 2000  < MilliSecs()) 	
 				state = 30
-				fadegamma("init")	
+				fadealpha("init")	
 			EndIf
 												
 			Case 30
@@ -1982,7 +1982,7 @@ Function ShowWins()
   Flip 0
 	Cls
 	
-	fadegamma("init")
+	fadealpha("init")
 End Function
 
 
@@ -1999,7 +1999,7 @@ Function ShowKills()
 	
 	SetColor 255,255,255
 	Local state = 0	
-	fadegamma("init")
+	fadealpha("init")
 	
 	Repeat
 		Cls
@@ -2033,12 +2033,12 @@ Function ShowKills()
 		
 		Select state
 		Case 0
-			If fadegamma("lighten") And (Net_Type<>1 And (MouseHit(1) Or KeyDown(KEY_ESCAPE)) Or (GameStatus<>C___KILLS))
+			If fadealpha("lighten") And (Net_Type<>1 And (MouseHit(1) Or KeyDown(KEY_ESCAPE)) Or (GameStatus<>C___KILLS))
 				state = 10
-				fadegamma("init")	
+				fadealpha("init")	
 			EndIf
 		Case 10
-			If fadegamma("darken")	state = 500
+			If fadealpha("darken")	state = 500
 		End Select		
 		
 		WaitTimer(Timer)
@@ -2057,7 +2057,7 @@ Function ShowKills()
   Flip
 	Cls
 	
-	fadegamma("init")
+	fadealpha("init")
 
 	Action$=""	
 
