@@ -7,6 +7,7 @@
 '-----------------------------------------------------------------------------------------------
 Strict
 Import Collections.ObjectList
+Import BRL.GNet
 
 Graphics 800,600
 HideMouse()
