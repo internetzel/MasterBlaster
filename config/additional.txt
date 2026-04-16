@@ -1,0 +1,30 @@
+;do not use tabs
+
+playerstartspeed                = 2.5   ;1 to 20         (default: 2.5)     start speed of a player in normal rounds
+playerincrementspeed            = 0.9   ;-5 to 20        (default: 0.9)     speed increase, when picking up a speed item
+playermaxspeed                  = 5.0   ;1 to 20         (default: 5.0)     maximum speed of a player in all rounds
+playersliding                   = 4     ;0 to 17         (default: 4)       slide around the corner
+playerrandomposition            = 1     ;0:off, 1:on     (default: 1)       set to 0 for the same start position in every round
+
+cbombspeed                      = 3.0   ;0 to 20         (default: 3.0)     player speed at wich control bomb gets double speed
+bombticks                       = 2500  ;500 to 10000    (default: 2500)    time till bomb explode in millisecs 
+
+specialprobability              = 15    ;0 to 100        (default: 15)      probability, that a new round is a special game 
+specialhaste                    = 1     ;0:off, 1:on     (default: 1)       set special games on or off
+specialboom                     = 1     ;0:off, 1:on     (default: 1)
+specialhaha                     = 1     ;0:off, 1:on     (default: 1)
+specialnukem                    = 1     ;0:off, 1:on     (default: 1)
+specialsimple                   = 1     ;0:off, 1:on     (default: 1)
+specialrocknroll                = 1     ;0:off, 1:on     (default: 1)
+specialrunningman               = 1     ;0:off, 1:on     (default: 1)
+
+???darkness                     = 1     ;0:off, 1:on     (default: 1)       set bad ??? items on or off
+???inverted                     = 1     ;0:off, 1:on     (default: 1)
+???smallbomb                    = 1     ;0:off, 1:on     (default: 1)
+???wallbomb                     = 1     ;0:off, 1:on     (default: 1)
+???nobomb                       = 1     ;0:off, 1:on     (default: 1)
+???bombshit                     = 1     ;0:off, 1:on     (default: 1)
+???slowdown                     = 1     ;0:off, 1:on     (default: 1)
+???personalstop                 = 1     ;0:off, 1:on     (default: 1)
+
+crumblewalls                    = 1     ;0:off, 1:on     (default: 1)       you hate crumble walls? set it off!!

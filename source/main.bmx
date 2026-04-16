@@ -6,7 +6,10 @@
 '
 '-----------------------------------------------------------------------------------------------
 Strict
+Import Collections.ObjectList
+
 Graphics 800,600
+HideMouse()
 
 
 
@@ -17,7 +20,7 @@ Global Test_Var=0
 Const  Test_Debug			=	False
 Global Test_Terminal	=	False
 Global Debug_Fast			=	False
-'Global debugfont = LoadFont( "Comic Sans MS",24,False )
+'Global debugfont = LoadFont( "font/ComicRelief-Regular.ttf",17,False )
 'Global debugimage = LoadImage("debugimage.bmp")
 'Global db1
 'Global db2
@@ -67,6 +70,7 @@ Const C___Winner			=	5			'|
 Const C___Wins				=	6			'|
 Const C___Kills				=	7			'|
 Const C___BEGINGAME		=	8
+Const C___MENU				=	9
 
 Const C_MAX_INP_CODES = 24
 
@@ -119,16 +123,19 @@ Global ymouse
 Global ymouse_host
 Global mouseclick_host = 0
 Global wobblescreen_cnt   = 0
+Global wobblescreen_angle = 0
 
 Global Array_Configs$[C_MaxConfigs]
-Global Array_Team$[3]
+Global Array_Team$[4]
 Global Array_Device$[16]
 Global Array_Time$[2]
-Global Array_Game$[2]
-Global Array_Level$[2]
+Global Array_Game$[3]
+Global Array_Level$[3]
 
 Global Net_Player:T_NetPlayer
+Global Net_PlayerCollection:TObjectList = new TObjectList
 Global Net_Comp:T_NetComp
+Global Net_CompCollection:TObjectList = new TObjectList
 Global Net_CompCount				' No. of networkcomputer
 
 Global Net_MyName$					' this computers-name
@@ -161,9 +168,9 @@ Type T_MenuBlue
 	Field posx#
 	Field posy#
 	Field frame
-	Field Image
-	Field Sound
-	Field SoundID
+	Field Image:TImage
+	Field Sound:TSound
+	Field SoundID:TChannel
 	Field timer
 	Field explode
 	Field want_explode
@@ -181,49 +188,49 @@ Type T_MenuRedBomb
 	Field explode	
 End Type
 
-Global Im_MousePointer
-Global Im_MenuBomb
-Global    Im_MenuBombExplode[8]
-Global Im_MenuRedBombExplode
+Global Im_MousePointer:TImage
+Global Im_MenuBomb:TImage
+Global    Im_MenuBombExplode:TImage[8]
+Global Im_MenuRedBombExplode:TImage
 Global MenuRedBomb:T_MenuRedBomb
 Global MenuBlue:T_MenuBlue
 Global    MenuBomb:T_MenuBomb[C_MaxMenuBombs]
 Global bomb_frametimer= 0
-Global BombSound
-Global BombSoundRed
-Global BombSoundID
+Global BombSound:TSound
+Global BombSoundRed:TSound
+Global BombSoundID:TChannel
 Global MouseHitx = -1
 Global MouseHity = -1
 
 
 '--- Sounds -------------
-Global Wav[C_MaxSounds]
-Global wav_id[C_MaxSounds]
+Global Wav:TSound[C_MaxSounds]
+Global wav_id:TChannel[C_MaxSounds]
 Global WavPitch[120]
 Global MusicFile$[100]
-Global backmusic = 0
-Global backmusic_chn
+Global backmusic:TSound = Null
+Global backmusic_chn:TChannel
 
 '--- Images -------------
-Global Im_Image
-Global Im_Image2
-Global Im_Buttons
-Global Im_Mouse
+Global Im_Image:TImage
+Global Im_Image2:TImage
+Global Im_Buttons:TImage
+Global Im_Mouse:TImage
 Global    Im_Player:T_PlayerImage[C_MaxPlayer]
 Global    Im_Player_Exists[C_MaxPlayer]
-Global Im_Player_Menu
-Global Im_Items
-Global Im_Other
-Global Im_Ghost
-Global Im_Disease
-Global Im_TimeRamp
+Global Im_Player_Menu:TImage
+Global Im_Items:TImage
+Global Im_Other:TImage
+Global Im_Ghost:TImage
+Global Im_Disease:TImage
+Global Im_TimeRamp:TImage
 Global frontimage:TRenderImage = CreateRenderImage(C_ScreenX,C_ScreenY)
 
 '--- Fonts --------------
 Global Font_24:TImageFont
 
 '--- Game ---------------
-Global TIMER
+Global TIMER:TTimer
 Global Action$
 Global RandomSeed
 Global Brake
@@ -234,8 +241,8 @@ Global Anim_Items:T_ItemAnim[I_Ammount]
 Global Anim_Player:T_PlayerAnim[100]
 Global Item:T_Item[C_MaxItems]			' Anim,x,y,ATime,Owner,LifeForcer,FireRange,xx,yy,MoveTimer,MoveTimerMax,Type
 
-Global Kills[10,10]					' Who killed who
-Global Startpoints[10,1]
+Global Kills[11,11]					' Who killed who
+Global Startpoints[11,2]
 
 Global MaxPlayer					' No. of all players
 Global Alive						' No. of players ALIVE
@@ -264,10 +271,11 @@ Global Darkness
 Global Lightning
 Global EndTime
 
-Global LevelX,LevelY
+Global LevelX,LevelY,MaxWalls,Starts
 Global Player:T_Player
 Global Item_X,Item_Y,Item_Owner
 Global Itemcounter=1
+Global Check
 Global MaxMusic
 Global MusicTime
 Global MusicPitch
@@ -279,9 +287,9 @@ Global ShrinkTimer
 
 Global ShopPlayer
 
-Global MaxItems[20]					' Max No.of Items 0-none,1-one,....,99=Auto
-Global StillItems[20]					' No.of Items still To set up
-Global ItemCount[20]					' Temporary Items To set up
+Global MaxItems[21]					' Max No.of Items 0-none,1-one,....,99=Auto
+Global StillItems[21]					' No.of Items still To set up
+Global ItemCount[21]					' Temporary Items To set up
 
 
 Global Snd1
@@ -324,7 +332,7 @@ Global in[BLUR_W,BLUR_H]
 'divide array used To speed it up a bit
 Global div[DIV_NUM]
 'create an image To draw blur To
-Global blurpage
+Global blurpage:TRenderImage
 '--------------------------------------------------
 
 '----- Joinerdata
@@ -339,20 +347,38 @@ Global yval[20]
 
 Global AIMap[30,30,3]
 
+Global pixeldataCollection:TObjectList = new TObjectList
+Global InfoTextCollection:TObjectList = new TObjectList
+Global ItemCollection:TObjectList = new TObjectList
+Global PlayerCollection:TObjectList = new TObjectList
+Global FrameCollection:TObjectList = new TObjectList
+Global FireworkCollection:TObjectList = new TObjectList
+Global TwisterTxtCollection:TObjectList = new TObjectList
+Global TxtCollection:TObjectList = new TObjectList
+Global starCollection:TObjectList = new TObjectList
+Global shooting_starCollection:TObjectList = new TObjectList
+Global starskydataCollection:TObjectList = new TObjectList
+Global logopixeldataCollection:TObjectList = new TObjectList
+Global glitterdataCollection:TObjectList = new TObjectList
+Global ballCollection:TObjectList = new TObjectList
+
 '------------------------------------------------------------------------------------------ MAIN
 '------------------------------------------------------------------------------------------ MAIN
 '------------------------------------------------------------------------------------------ MAIN
 'Reg_File$="REGISTER.DAT"
-AppTitle ("Master Blaster "+VERSYEAR)
+AppTitle ="Master Blaster "+VERSYEAR
 
-Cmd$=CommandLine$()
 If (REGVERSION) Then
 	Reg_Name$="Everyone"
 	Reg_Code$="???"
 EndIf'
 
+Local Cmd$
+For Cmd$=EachIn AppArgs
 	If Instr(Cmd$,"/fast",1)<>0 Then Debug_Fast=True
 	If Instr(Cmd$,"/terminal",1)<>0 Then Test_Terminal=True
+Next
+
 'z=CountGfxModes()
 'x=0
 'For a=1 To z
@@ -370,39 +396,40 @@ EndIf'
 
 IPAddress$="85.178.236.190"
 
-Graphics C_ScreenX,C_ScreenY,32',x',C_ScreenDepth
-ClsColor 0,0,0
+Graphics C_ScreenX,C_ScreenY,0',x',C_ScreenDepth
+SetClsColor 0,0,0
+SetBlend ALPHABLEND
 Cls
 
-setbuffer imagebuffer(frontimage)
-cls
+SetRenderImage(frontimage)
+Cls
 
-Font_24=LoadFont( "Comic Sans MS",24,False )
-SetFont Font_24
+Font_24=LoadImageFont( "font/ComicRelief-Regular.ttf",18,SMOOTHFONT )
+SetImageFont Font_24
 
 
-HACK$="Some of your Master Blaster files have been modified !"+Chr(13)+"This could be a virus or you tried to hack them."+Chr(13)+"Try reinstalling."
+Local HACK$="Some of your Master Blaster files have been modified !"+Chr(13)+"This could be a virus or you tried to hack them."+Chr(13)+"Try reinstalling."
 
-If FileType("data\highscore.dat")=1 Then
-	File=OpenFile("data\Highscore.dat")
-	For x=1 To 10
-		HSName$[x]=ReadString$(File)
+If FileType("data/highscore.dat")=1 Then
+	Local File:TStream=OpenFile("data/Highscore.dat")
+	For Local x=0 To 9
+		HSName$[x]=ReadString$(File, ReadInt(File))
 		HSScore[x]=ReadInt(File)
-		HSDate$[x]=ReadString$(File)
+		HSDate$[x]=ReadString$(File, ReadInt(File))
 	Next
 	CloseFile(file)
 Else
-	HSName$[1]="Guinness"
-	HSName$[2]="Warsteiner"
-	HSName$[3]="Diebels"
-	HSName$[4]="Heineken"
-	HSName$[5]="Iserlohner"
-	HSName$[6]="Budweiser"
-	HSName$[7]="Becks"
-	HSName$[8]="Schloesser"
-	HSName$[9]="Kilkenny"
-	HSName$[10]="Miller"
-	For Local x=1 To 10
+	HSName$[0]="Guinness"
+	HSName$[1]="Warsteiner"
+	HSName$[2]="Diebels"
+	HSName$[3]="Heineken"
+	HSName$[4]="Iserlohner"
+	HSName$[5]="Budweiser"
+	HSName$[6]="Becks"
+	HSName$[7]="Schloesser"
+	HSName$[8]="Kilkenny"
+	HSName$[9]="Miller"
+	For Local x=0 To 9
 		HSScore[x]=VERSYEAR
 		HSDate$[x]=CurrentDate$()
 	Next
@@ -410,39 +437,39 @@ Else
 EndIf
 
 
-Text (520,560,"(c) "+VERSYEAR+" - Alexander Ivanof")
+DrawText ("(c) "+VERSYEAR+" - Alexander Ivanof",520,560)
 
 
-Color 177,0,0
-Rect (0,0,C_ScreenX,26,True)
-Color 255,255,70
+SetColor 177,0,0
+DrawRect (0,0,C_ScreenX,26)
+SetColor 255,255,70
 
 
 If (REGVERSION) Then
-	Text 0,560,"Registered Version !"
+	DrawText "Registered Version !",0,560
 EndIf
 If (REGVERSION=0) Then
-	Text 0,560,"Freeware Version !"
+	DrawText "Freeware Version !",0,560
 EndIf
 
 
-.UnregText
-'Data "UNREGISTERED VERSION"
-'Data "You can test this program up to 30 days."
-'Data "After this time you have either to delete it or get registered !"
-'Data "Registration is easy and only costs 15 euro."
-'Data "For more information visit our website @ WWW.DIAMOND-PRO.COM or read the manual."
-'Data "All features are only available in the full version."
-'Data "!END!"
+#UnregText
+DefData "UNREGISTERED VERSION"
+DefData "You can test this program up to 30 days."
+DefData "After this time you have either to delete it or get registered !"
+DefData "Registration is easy and only costs 15 euro."
+DefData "For more information visit our website @ WWW.DIAMOND-PRO.COM or read the manual."
+DefData "All features are only available in the full version."
+DefData "!END!"
 
 
-Color 255,255,70
-Text 250,0,"Master Blaster "+VERSYEAR+" - V"+version$
-Color 255,255,255
-image_flip(frontimage,false)
+SetColor 255,255,70
+DrawText "Master Blaster "+VERSYEAR+" - V"+version$,250,0
+SetColor 255,255,255
+image_flip(frontimage,False)
 
-title = loadimage("gfx\title_load.png")
-drawimage(title,200,260)
+Local title:TImage = LoadImage("gfx/title_load.png")
+DrawImage(title,200,260)
 	
 LoadAllSounds()
 
@@ -452,69 +479,69 @@ LoadAllPlayers()
 
 LoadDefaultInput(0)
 
-Array_Team$(0)="Alpha"						' Initialize all arrays
-Array_Team$(1)="Beta"
-Array_Team$(2)="Gamma"
-Array_Team$(3)="Delta"
+Array_Team$[0]="Alpha"						' Initialize all arrays
+Array_Team$[1]="Beta"
+Array_Team$[2]="Gamma"
+Array_Team$[3]="Delta"
 
-Array_Device$(0)="Keyboard"
-Array_Device$(1)="Joy 1"
-Array_Device$(2)="Joy 2"
-Array_Device$(3)="Joy 3"
-Array_Device$(4)="Joy 4"
-Array_Device$(5)="Joy 5"
-Array_Device$(6)="Joy 6"
-Array_Device$(7)="Joy 7"
-Array_Device$(8)="Joy 8"
-Array_Device$(9)="Joy 9"
-Array_Device$(10)="Joy 10"
-Array_Device$(11)="Joy 11"
-Array_Device$(12)="Joy 12"
-Array_Device$(13)="Joy 13"
-Array_Device$(14)="Joy 14"
-Array_Device$(15)="Joy 15"
+Array_Device$[0]="Keyboard"
+Array_Device$[1]="Joy 1"
+Array_Device$[2]="Joy 2"
+Array_Device$[3]="Joy 3"
+Array_Device$[4]="Joy 4"
+Array_Device$[5]="Joy 5"
+Array_Device$[6]="Joy 6"
+Array_Device$[7]="Joy 7"
+Array_Device$[8]="Joy 8"
+Array_Device$[9]="Joy 9"
+Array_Device$[10]="Joy 10"
+Array_Device$[11]="Joy 11"
+Array_Device$[12]="Joy 12"
+Array_Device$[13]="Joy 13"
+Array_Device$[14]="Joy 14"
+Array_Device$[15]="Joy 15"
 
-'Array_Time$(0)="Short"
-'Array_Time$(1)="Normal"
-'Array_Time$(2)="Long"
+'Array_Time$[0]="Short"
+'Array_Time$[1]="Normal"
+'Array_Time$[2]="Long"
 
-Array_Game$(0)="Deathmatch"
-Array_Game$(1)="Team Hard"
-Array_Game$(2)="Team Easy"
+Array_Game$[0]="Deathmatch"
+Array_Game$[1]="Team Hard"
+Array_Game$[2]="Team Easy"
 
-Array_Level$(0)="Normal"
-Array_Level$(1)="Empty"
-Array_Level$(2)="Maze"
+Array_Level$[0]="Normal"
+Array_Level$[1]="Empty"
+Array_Level$[2]="Maze"
 
 
-Restore Anim_Items
-For x=0 To I_Ammount-1
-	Anim_Items(x) = New T_ItemAnim
-	Read Anim_Items(x).Frame				' forget about the number !
-	Read Anim_Items(x).Frame
-	Read Anim_Items(x).Kind
-	Read Anim_Items(x).PUp
-	Read Anim_Items(x).AnimTime
-	Read Anim_Items(x).NextItem
+RestoreData Anim_Items
+For Local x=0 To I_Ammount-1
+	Anim_Items[x] = New T_ItemAnim
+	ReadData Anim_Items[x].Frame				' forget about the number !
+	ReadData Anim_Items[x].Frame
+	ReadData Anim_Items[x].Kind
+	ReadData Anim_Items[x].PUp
+	ReadData Anim_Items[x].AnimTime
+	ReadData Anim_Items[x].NextItem
 Next
 
-Restore Anim_Player
-For x=0 To A_P_Ammount
-	Anim_Player(x) = New T_PlayerAnim
-	Read Anim_Player(x).Frame				' forget about the number !
-	Read Anim_Player(x).Frame
-	Read Anim_Player(x).AnimTime
-	Read Anim_Player(x).NextAnim
+RestoreData Anim_Player
+For Local x=0 To A_P_Ammount
+	Anim_Player[x] = New T_PlayerAnim
+	ReadData Anim_Player[x].Frame				' forget about the number !
+	ReadData Anim_Player[x].Frame
+	ReadData Anim_Player[x].AnimTime
+	ReadData Anim_Player[x].NextAnim
 Next
 
-For x=0 To 20								' construct Map
-	For y=0 To 20
+For Local x=0 To 20								' construct Map
+	For Local y=0 To 20
 		Map[x,y]=New T_Map
 	Next
 Next
 
-For x=0 To 20								' Set all Items To AUTO
-	MaxItems(x)=99
+For Local x=0 To 20								' Set all Items To AUTO
+	MaxItems[x]=99
 Next
 
 
@@ -529,8 +556,8 @@ Game_Mode=0
 Repeat									' MAINLOOP <<<<<<<<<<<<<<<
 	Mouse_Click$=""
 
-	Delete Each T_NetComp
-	Delete Each T_NetPlayer
+	Net_CompCollection.Clear()
+	Net_PlayerCollection.Clear()
 
 	Menu_Main()							' MAINMENU <-
 
@@ -573,8 +600,8 @@ Function PlayAsServer()
 
 	SetupPlayers()
 	
-	For x=0 To 10						' Setup gamedata
-		For y=0 To 10
+	For Local x=0 To 10						' Setup gamedata
+		For Local y=0 To 10
 			Kills[x,y]=0
 		Next
 	Next
@@ -583,14 +610,15 @@ Function PlayAsServer()
 	' Load Playergraphics
 	LoadPlayerImages()
 
-  	
+  	Local Winner
 	Repeat								' GAMELOOP <<<<<<<<
 		gSpecialRound=0
 		If (Rand(1,100)<=SpecialProbability) And (Special_On) And SpecialGames>0 Then
+			Local ok
 			Repeat
 				gSpecialRound=Rand(1,7)
 				ok = SpecialGames
-				ok = (ok And 2^(gSpecialRound-1))
+				ok = (ok & 2^(gSpecialRound-1))
 			Until ok>0
 		EndIf
 	
@@ -600,7 +628,7 @@ Function PlayAsServer()
 		If Action$<>"ESC" Then
 			SHOWWINS()
 			Winner=False
-			For Player=EachIn T_Player	' check For winner !
+			For Player=EachIn PlayerCollection	' check For winner !
 				If Player.Wins>=WinsNeeded Then Winner=True
 			Next
 			If Winner Then 				' do we have winner ?
@@ -615,7 +643,7 @@ Function PlayAsServer()
 	
   RemovePlayerImages()
 	
-	Delete each T_Player ' Destroy Players			
+	PlayerCollection.Clear() ' Destroy Players			
 	Delay (100)
 
 End Function
@@ -630,6 +658,7 @@ Function PlayAsJoiner()
 
 
 	Repeat								' GAMELOOP <<<<<<<<
+		Local OldStatus
 
 		WaitTimer(Timer)
 		
@@ -641,14 +670,14 @@ Function PlayAsJoiner()
 
 		Case C___NET					' NETMENU
 			OldStatus=GameStatus
-			For x=0 To 10				' Clear Kills
-				For y=0 To 10
+			For Local x=0 To 10				' Clear Kills
+				For Local y=0 To 10
 					Kills[x,y]=0
 				Next
 			Next
 			
 			RemovePlayerImages()	
-			Delete each T_Player ' Destroy Players
+			PlayerCollection.Clear() ' Destroy Players
 			
 			Menu_Network()
 			If (Mouse_Click$="ESCAPE") And (GameStatus<=C___NET) Then
@@ -667,8 +696,8 @@ Function PlayAsJoiner()
 				InitRound()
 				gGotMap=False
 				gGotPlayer=False
-				SetFont Font_24
-				SetBuffer BackBuffer()
+				SetImageFont Font_24
+				SetRenderImage(Null)
 				Repeat
 					NET_Listen()
 					GameLoop_Joiner()
@@ -716,7 +745,7 @@ Function PlayAsJoiner()
 	Until (GameStatus<C___NET) Or (Net_Type<>1)
 
   RemovePlayerImages()	
-	Delete each T_Player ' Destroy Players
+	PlayerCollection.Clear() ' Destroy Players
 	
 End Function
 
@@ -726,13 +755,15 @@ End Function
 '-----------------------------------------------------------------------------------------------
 '-----------------------------------------------------------------------------------------------
 
+Include "netgame_mock.bmx"
+
 Include "Menu.bmx"
 
-Include "Game.bmx"
+Include "game.bmx"
 
 'Include "AI.bmx"
 
-Include "Reg.bmx"
+Include "reg.bmx"
 
 '-----------------------------------------------------------------------------------------------
 

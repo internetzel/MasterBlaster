@@ -5,8 +5,8 @@
 '
 '-----------------------------------------------------------------------------------------------
 
-Global Frame.T_Frame				' Frame To click on...
-Global InfoText.T_InfoText	' Chatmessages
+Global Frame:T_Frame				' Frame To click on...
+Global InfoText:T_InfoText	' Chatmessages
 Global B_PlayerTeam
 Global B_PlayerHero = 0
 Global B_PlayerDevice
@@ -88,14 +88,15 @@ Function Menu_Main()
 	SetStatus(C___MAIN)
   B_PlayerName$ = "New-Player"
 
-	Im_Image=LoadImage("gfx\title.png")
-	Im_Buttons=LoadAnimImage("gfx\title_buttons.png",290,50,0,12)
+	SetMaskColor 0,0,0
+	Im_Image=LoadImage("gfx/title.png")
+	Im_Buttons=LoadAnimImage("gfx/title_buttons.png",290,50,0,12)
 
-  SetBuffer BackBuffer()
-	Playsong("music\other\east.mp3")
+  SetRenderImage(Null)
+	Playsong("music/other/east.ogg")
 	
-	SetFont Font_24
-	Color 255,255,255	
+	SetImageFont Font_24
+	SetColor 255,255,255	
 
 	Menu_CreateFrame(1,3,51,34,"QUIT","",7)
 	Menu_CreateFrame(1,300,92,335,"CREDITS","",7)
@@ -112,6 +113,7 @@ Function Menu_Main()
   	Cls
   	starfield_update()
   	
+		SetColor 255,255,255
 		DrawImage Im_Image,0,0
 
 		Menu_DrawFrames()
@@ -126,9 +128,9 @@ Function Menu_Main()
 		
 		If Mouse_Click$="STARTSERVER" Then
 			Cls
-			setfont font_24
-			color 255,255,255
-			Text 400,300,"Please wait...",True
+			SetImageFont font_24
+			SetColor 255,255,255
+			DrawText "Please wait...",400-TextWidth("Please wait...")/2,300
 			Flip
 			If hostNetGame("MB"+VERSYEAR)<>2 Then
 '				MsgWindow(100,100,100,100,"Error creating TCP/IP game !")
@@ -140,6 +142,7 @@ Function Menu_Main()
 				Net_Comp.Name$=Net_MyName$
 				Net_Comp.NetId=CreateNetPlayer("MB"+VERSYEAR)
 				Net_Comp.IsHost=True
+				Net_CompCollection.AddLast(Net_Comp)
 				Net_CompCount=1
 				Net_MyNetID=Net_Comp.NetId
 				Net_Type=2
@@ -149,17 +152,17 @@ Function Menu_Main()
 
 		If Mouse_Click$="JOINGAME" Then
 			Cursor_Mode=2
-			SetFont Font_24
+			SetImageFont Font_24
 			Repeat
 				Cls
-				Color 255,255,255
+				SetColor 255,255,255
 				Menu_ReadKeyboard()
 				Flip True
 			Until Cursor_mode<>2
 			
 			If Cursor_mode=0 Then
-				Color 255,255,255
-				Text 400,300,"Connecting...",True
+				SetColor 255,255,255
+				DrawText "Connecting...",400-TextWidth("Connecting...")/2,300
 				Flip True
 				If JoinNetGame("MB"+VERSYEAR,IPAddress$)<>1 Then
 					StopNetGame
@@ -171,6 +174,7 @@ Function Menu_Main()
 					Net_Comp.Name$=Net_MyName$
 					Net_Comp.NetID=CreateNetPlayer("MB"+VERSYEAR)
 					Net_Comp.IsHost=False
+					Net_CompCollection.AddLast(Net_Comp)
 					Net_CompCount=1
 					Net_MyNetID=Net_Comp.NetID
 					Net_Type=1
@@ -180,7 +184,7 @@ Function Menu_Main()
 
 			If Cursor_Mode=99 Then
 				Repeat
-				Until KeyDown(1)=False
+				Until KeyDown(KEY_ESCAPE)=False
 				Mouse_Click$=""
 			EndIf
 
@@ -201,7 +205,7 @@ Function Menu_Main()
 			CREDITS()
 			Cls
 			Flip
-			Playsong("music\other\east.mp3")
+			Playsong("music/other/east.ogg")
 			Mouse_Click$=""
 		EndIf
 
@@ -212,10 +216,10 @@ Function Menu_Main()
 			ShowHighscores()
 			Cls
 			Flip
-			Playsong("music\other\east.mp3")
+			Playsong("music/other/east.ogg")
 		EndIf
 
-		If KeyDown(1) Then Mouse_Click$="QUIT"
+		If KeyDown(KEY_ESCAPE) Then Mouse_Click$="QUIT"
 		
 	Wend
 	
@@ -225,9 +229,9 @@ Function Menu_Main()
 	
 	If Mouse_Click$="QUIT" Then	PlayWav(WAV_MouseError,0,0)
 		
-	Delete Each T_Frame							' remove frames
-	FreeImage Im_Image	
-	FreeImage Im_Buttons
+	FrameCollection.Clear()							' remove frames
+	Im_Image = Null
+	Im_Buttons = Null
 	Cls
 	Flip
 	
@@ -240,17 +244,17 @@ Function Menu_Network()
 	HandleConfig("LoadNames")
 	SetStatus(C___NET)
 	LoadMenuPlayerImages()
-	Im_Image=LoadImage("gfx\menu_background.png")
-  Im_Buttons=LoadAnimImage("gfx\menu_buttons.png",72,28,0,6)
+	Im_Image=LoadImage("gfx/menu_background.png")
+  Im_Buttons=LoadAnimImage("gfx/menu_buttons.png",72,28,0,6)
 	Menu_DrawBombs("init")
 	
-	Playsong("sfx\space.mp3")	
+	Playsong("sfx/space.ogg")	
 	
-	SetFont Font_24
-	Color 255,255,255
-	SetBuffer BackBuffer()
+	SetImageFont Font_24
+	SetColor 255,255,255
+	SetRenderImage(Null)
 
-	Delete Each T_InfoText
+	InfoTextCollection.Clear()
 	Menu_InfoText("Welcome to MB"+VERSYEAR+"...")
 	
 	Menu_Create("Network")
@@ -261,24 +265,24 @@ Function Menu_Network()
 	While (Mouse_Click$<>"START") And (Mouse_Click$<>"ESCAPE") And (Mouse_Click$<>"QUIT") And (GameStatus=C___NET)
 
   	If GetJoy Then
-  		port =100
+  		Local port =100
   		Repeat
   			Cls
 				DrawImage Im_Image,0,0 			'Background
 				Menu_DrawBombs("update")		'Background
 				Menu_DrawForeground()       'Foreground
-				color 255,255,255
-				rect 540,2,221,21,1
-				color 0,0,0
-				text 650,10,"Press a Joy Button or ESC",1,1
+				SetColor 255,255,255
+				DrawRect 540,2,221,21
+				SetColor 0,0,0
+				DrawText "Press a Joy Button or ESC",650-TextWidth("Press a Joy Button or ESC")/2,10-TextHeight("Press a Joy Button or ESC")/2
 				WaitTimer(Timer)
 				Flip False
-				For i=0 To 14
-					For j=0 To 7
+				For Local i=0 To 14
+					For Local j=0 To 7
 						If JoyDown(j,i) Then port = i
 					Next
 				Next				   		
-  		Until KeyDown(1) Or port <> 100
+  		Until KeyDown(KEY_ESCAPE) Or port <> 100
   		If port <=14
 				B_PlayerDevice = port+1
 				LoadDefaultInput(0)
@@ -311,11 +315,11 @@ Function Menu_Network()
 		Flip False
 		
 		If (Mouse_Click$="START")  Then
-			team = $FF
+			Local team = $FF
 			If Game_Mode<>0
-				Net_Player = first T_NetPlayer
+				Net_Player = T_NetPlayer(Net_PlayerCollection.First())
 				team = Net_Player.Team
-				For Net_Player=EachIn T_NetPlayer
+				For Net_Player=EachIn Net_PlayerCollection
 					If Net_Player.Team<>team Then
 						team = $FF
 						Exit
@@ -330,9 +334,9 @@ Function Menu_Network()
 
 		If (Mouse_Click$="INP_CONFIG")  Then
 			PlayWav(WAV_MouseClick,0,0)
-			For Frame = EachIn T_Frame
+			For Frame = EachIn FrameCollection
 				If Frame.Name$="P_NAME" Then	B_PlayerName$ = Frame.Txt$
-				Delete Frame.T_Frame					' remove frames
+				FrameCollection.Remove(Frame,False,False)					' remove frames
 			Next
 			Menu_InputConfig()
 			Menu_Create("Network")
@@ -348,7 +352,7 @@ Function Menu_Network()
 		SetStatus(C___BEGINGAME)
 		Menu_DrawBombs("update","explodeall")
 		PlayWav(Wav_MouseStartGame,0,0)
-		For x = 0 To 75
+		For Local x = 0 To 75
 			Cls
 			Menu_DrawBombs("update","explodeallupdate")
 			WaitTimer(Timer)
@@ -365,14 +369,14 @@ Function Menu_Network()
 
   Playsong("")
 		
-	FreeImage Im_Image
+	Im_Image = Null
 
-	FreeImage	Im_Buttons
+	Im_Buttons = Null
 
-	freeimage Im_Player_Menu
-	For Frame = EachIn T_Frame
+	Im_Player_Menu = Null
+	For Frame = EachIn FrameCollection
 		If Frame.Name$="P_NAME" Then	B_PlayerName$ = Frame.Txt$
-		Delete Frame.T_Frame					' remove frames
+		FrameCollection.Remove(Frame,False,False)					' remove frames
 	Next
 End Function
 
@@ -384,36 +388,36 @@ Function Menu_InputConfig()
 	Menu_Create("InputConfig")
 	Mouse_Click$=""
 	
-	For i=0 To C_MAX_INP_CODES-1
+	For Local i=0 To C_MAX_INP_CODES-1
 		InpDeviceCode[i,1] = InpDeviceCode[i,0]
 	Next
 	
 	While Mouse_Click$<>"INPUT_OK" And Mouse_Click$<>"INPUT_CANCEL" And GameStatus=C___NET
 
   	If GetInput Then
-  		code =300
+  		Local code =300
   		Repeat
   			Cls
 				DrawImage Im_Image,0,0 			'Background
 				Menu_DrawBombs("update")		'Background
 				Menu_DrawForeground("InputConfig")
 				If B_PlayerDevice = 0
-					color 255,255,255
-					rect 5,203,350,21,1
-					color 0,0,0
-					text 10,200,"Press a Key (ESC to cancel, DEL to delete)"
-					For i=2 To 250
+					SetColor 255,255,255
+					DrawRect 5,203,350,21
+					SetColor 0,0,0
+					DrawText "Press a Key (ESC to cancel, DEL to delete)",10,200
+					For Local i=2 To 250
 						If KeyDown(i)
 							code = i
 							InpDeviceCode[GetInput-1,1]=code
 						 EndIf
 					Next					
 				Else
-					color 255,255,255
-				 	rect 5,203,400,21,1
-			  	color 0,0,0
-				 	text 10,200,"Press Joy Button (ESC to cancel, DEL to delete)"
-				 	For i=0 To 14
+					SetColor 255,255,255
+				 	DrawRect 5,203,400,21
+			  	SetColor 0,0,0
+				 	DrawText "Press Joy Button (ESC to cancel, DEL to delete)",10,200
+				 	For Local i=0 To 14
 					 	If JoyDown(i,B_PlayerDevice-1)
 							code = i
 							InpDeviceCode[GetInput-1,1]=code+19
@@ -437,7 +441,7 @@ Function Menu_InputConfig()
 					ElseIf JoyHat(B_PlayerDevice-1) = 180 Or JoyHat(B_PlayerDevice-1) = 0
 							code = 0
 							InpDeviceCode[GetInput-1,1]=6
-					ElseIf KeyDown(211)
+					ElseIf KeyDown(KEY_DELETE)
 							code = 0
 							InpDeviceCode[GetInput-1,1]=0
 					EndIf	
@@ -445,7 +449,7 @@ Function Menu_InputConfig()
 				WaitTimer(Timer)
 				Flip False
 						   		
-  		Until KeyDown(1) Or code <> 300
+  		Until KeyDown(KEY_ESCAPE) Or code <> 300
   		If code<>300 Then PlayWav(WAV_MouseClick,0,0)
   		MoveMouse xmouse,ymouse
   		GetInput = False
@@ -474,12 +478,12 @@ Function Menu_InputConfig()
   PlayWav(WAV_MouseClick,0,0)
   
 	If Mouse_Click$ = "INPUT_OK"
-		For i=0 To C_MAX_INP_CODES-1
+		For Local i=0 To C_MAX_INP_CODES-1
 			InpDeviceCode[i,0] = InpDeviceCode[i,1]
 		Next		
 	EndIf
 	
-	Delete Each T_Frame					' remove frames
+	FrameCollection.Clear()					' remove frames
 
 End Function
 
@@ -499,7 +503,7 @@ Function Menu_ReadKeyboard()
 	
 	If Cursor_Mode=3 And ConfigEntryChoosed=0 Then Cursor_Mode=0			' Config-Name
   		
-	key=GetKey()
+	Local key=GetChar()
  	If key Then
 	
 		If Cursor_Mode=0 Then			' Chat
@@ -516,13 +520,13 @@ Function Menu_ReadKeyboard()
 				If Len(Net_chat$)>0 Then Net_chat$=Left$(Net_chat$,Len(Net_chat$)-1)
 			EndIf
 			If (key>=32) And (key<255) Then
-				If StringWidth(Net_Chat$+Chr$(key))<190 Then Net_chat$=Net_chat$+Chr$(key)
+				If TextWidth(Net_Chat$+Chr$(key))<190 Then Net_chat$=Net_chat$+Chr$(key)
 			EndIf
 		EndIf
 
 		If Cursor_Mode=1 Then			' Playername
 			Menu_FindFrame("P_NAME")
-			name$=Frame.Txt$
+			Local name$=Frame.Txt$
 			If key=13 Then 
 				Cursor_Mode=0
 				Return
@@ -531,13 +535,13 @@ Function Menu_ReadKeyboard()
 				If Len(name$)>0 Then name$=Left$(Name$,Len(Name$)-1)
 			EndIf
 			If (key>=32) And (key<255) Then
-				If StringWidth(Name$+Chr$(key))<150 Then Name$=Name$+Chr$(key)
+				If TextWidth(Name$+Chr$(key))<150 Then Name$=Name$+Chr$(key)
 			EndIf
 			Frame.Txt$=Name$
 		EndIf
 
 		If Cursor_Mode=2 Then			' IP-Address
-			name$=IPAddress$
+			Local name$=IPAddress$
 			If key=13 Then 				' Return
 				Cursor_Mode=0
 				Return
@@ -550,31 +554,31 @@ Function Menu_ReadKeyboard()
 				If Len(name$)>0 Then name$=Left$(Name$,Len(Name$)-1)
 			EndIf
 			If ((key>=32) And (key<127)) Then
-				If StringWidth(Name$+Chr$(key))<160 Then Name$=Name$+Chr$(key)
+				If TextWidth(Name$+Chr$(key))<160 Then Name$=Name$+Chr$(key)
 			EndIf
 			IPAddress$=Name$
 		EndIf
 
   	If Cursor_Mode=3 Then			' Config-Name
   		Menu_FindFrame("CONFIG-"+ConfigEntryChoosed)
-			name$=Frame.Txt$
+			Local name$=Frame.Txt$
 			If key=8 Then
 				If Len(name$)>0 Then name$=Left$(Name$,Len(Name$)-1)
 			EndIf
 			If (key>=32) And (key<255) Then
-				If StringWidth(Name$+Chr$(key))<200 Then Name$=Name$+Chr$(key)
+				If TextWidth(Name$+Chr$(key))<200 Then Name$=Name$+Chr$(key)
 			EndIf
 			Frame.Txt$=name$
 		EndIf
 	EndIf
 	
 
-  Color 255,255,255
+  SetColor 255,255,255
 	If Cursor_mode=2 Then
 		If Cursor_Counter<30 Then
-			Text 260,280,"Enter IP-Address : "+IPAddress$+"_",False,True
+			DrawText "Enter IP-Address : "+IPAddress$+"_",260,280-TextHeight("Enter IP-Address : "+IPAddress$+"_")
 		Else
-			Text 260,280,"Enter IP-Address : "+IPAddress$,False,True
+			DrawText "Enter IP-Address : "+IPAddress$,260,280-TextHeight("Enter IP-Address : "+IPAddress$)
 		EndIf
 	EndIf
 	
@@ -600,7 +604,7 @@ End Function
 
 '-------------------------------------------------------------------------------------- FindComp
 Function Menu_FindComp:T_NetComp( id )
-	For Net_Comp.T_NetComp=EachIn T_NetComp
+	For Net_Comp:T_NetComp=EachIn Net_CompCollection
 		If Net_Comp.NetID=Id Then Return Net_Comp
 	Next
 End Function
@@ -608,25 +612,25 @@ End Function
 
 '-------------------------------------------------------------------------------------- InfoText
 Function Menu_InfoText(txt$)
-	InfoText.T_InfoText=New T_InfoText
+	InfoText:T_InfoText=New T_InfoText
 	InfoText.Txt$=Txt$
 	InfoText.Counter=1000
-	Insert InfoText Before First T_InfoText
+	InfoTextCollection.AddFirst(InfoText)
 End Function
 
 
 '------------------------------------------------------------------------------------- PrintInfo
 Function Menu_PrintInfo()
-	y=(FontHeight()*20)+10
-	r=6
-	Color 255,255,255
-	For InfoText.T_InfoText=EachIn T_InfoText
+	Local y=(TextHeight("ý")*20)+10 'TODO: TextHeight("ý") seems to be to large!
+	Local r=6
+	SetColor 255,255,255
+	For InfoText:T_InfoText=EachIn InfoTextCollection
 		If r>0
-			Text 545,y,InfoText.txt$
-			y=y-FontHeight()
+			DrawText InfoText.txt$,545,y
+			y=y-TextHeight("ý") 'TODO: TextHeight("ý") seems to be to large!
 			r=r-1
 		Else
-			Delete InfoText
+			InfoTextCollection.Remove(InfoText,False,False)
 		EndIf
 	Next
 End Function
@@ -634,7 +638,7 @@ End Function
 
 '----------------------------------------------------------------------------------- CreateFrame
 Function Menu_CreateFrame(x1,y1,x2,y2,name$,txt$,kind=0,locked=0,TextOffset=0)
-	Frame = New T_Frame
+	Local Frame:T_Frame = New T_Frame
 	Frame.x1=x1
 	Frame.y1=y1
 	Frame.x2=x2+1
@@ -644,7 +648,7 @@ Function Menu_CreateFrame(x1,y1,x2,y2,name$,txt$,kind=0,locked=0,TextOffset=0)
 	Frame.kind=kind
 	Frame.locked=locked
 	Frame.TextOffset=TextOffset
-	Insert Frame Before First T_Frame
+	FrameCollection.AddFirst(Frame)
 End Function
 
 
@@ -653,67 +657,67 @@ Function Menu_DrawForeground(menu$="Network")
 		
 		
 		If wobblescreen_cnt
-		  origin wobblescreen_cnt*0.3*Rnd(-1,1),wobblescreen_cnt*0.3*Rnd(-1,1)
-			'origin wobblescreen_cnt*0.1*Sin(60*wobblescreen_angle)+wobblescreen_cnt*0.05*Cos(50*wobblescreen_angle),wobblescreen_cnt*0.1*Sin(40*wobblescreen_angle)+wobblescreen_cnt*0.02*Cos(80*wobblescreen_angle)
+		  SetOrigin wobblescreen_cnt*0.3*Rnd(-1,1),wobblescreen_cnt*0.3*Rnd(-1,1)
+			'SetOrigin wobblescreen_cnt*0.1*Sin(60*wobblescreen_angle)+wobblescreen_cnt*0.05*Cos(50*wobblescreen_angle),wobblescreen_cnt*0.1*Sin(40*wobblescreen_angle)+wobblescreen_cnt*0.02*Cos(80*wobblescreen_angle)
 			wobblescreen_angle = wobblescreen_angle+1
 			wobblescreen_cnt = wobblescreen_cnt-1
 		EndIf
 		
 		Select menu
 		Case "Network"
-			color 202,15,43
-			text 20,20,"Name"
-			text 200,20,"@"
-			text 267,20,"Team"
-			text 333,20,"Hero"
-			text 445,20,"Input"
-			text 630,190,"Configs"
-			color 255,255,255
-			rect 190,270,1,330,1
-			rect 0,270,533,1,1
-			rect 533,0,1,600,1
-			rect 533,365,267,1,1
-			rect 533,189,267,1,1
-			rect 533,555,267,1,1
+			SetColor 202,15,43
+			DrawText "Name",20,20
+			DrawText "@",200,20
+			DrawText "Team",267,20
+			DrawText "Hero",333,20
+			DrawText "Input",445,20
+			DrawText "Configs",630,190
+			SetColor 255,255,255
+			DrawRect 190,270,1,330
+			DrawRect 0,270,533,1
+			DrawRect 533,0,1,600
+			DrawRect 533,365,267,1
+			DrawRect 533,189,267,1
+			DrawRect 533,555,267,1
 			Menu_PrintInfo()
 		
 		Case "InputConfig"
-			color 202,15,43
-			text 35,250+0*30,"Action"
+			SetColor 202,15,43
+			DrawText "Action",35,250+0*30
 			If B_PlayerDevice Then
-				text 175,250+0*30,"Joy Input"
+				DrawText "Joy Input",175,250+0*30
 			Else
-				text 150,250+0*30,"Keyboard Input"
+				DrawText "Keyboard Input",150,250+0*30
 			EndIf
-			text 306,250+0*30,"Alternative Input 1"
-			text 472,250+0*30,"Alternative Input 2"
-			text 639,250+0*30,"Alternative Input 3"
-			text 10,250+1*30,"Move Left"
-			text 10,250+2*30,"Move Right"
-			text 10,250+3*30,"Move Up"
-			text 10,250+4*30,"Move Down"
-			text 10,250+5*30,"Drop Bomb"
-			text 10,250+6*30,"Pause Game"
-			color 255,255,255
-			rect 0,248+0*30,800,1,1
-			rect 0,248+1*30,800,1,1
-			rect 0,248+2*30,800,1,1
-			rect 0,248+3*30,800,1,1
-			rect 0,248+4*30,800,1,1
-			rect 0,248+5*30,800,1,1
-			rect 0,248+6*30,800,1,1
-			rect 0,248+7*30,800,1,1
+			DrawText "Alternative Input 1",306,250+0*30
+			DrawText "Alternative Input 2",472,250+0*30
+			DrawText "Alternative Input 3",639,250+0*30
+			DrawText "Move Left",10,250+1*30
+			DrawText "Move Right",10,250+2*30
+			DrawText "Move Up",10,250+3*30
+			DrawText "Move Down",10,250+4*30
+			DrawText "Drop Bomb",10,250+5*30
+			DrawText "Pause Game",10,250+6*30
+			SetColor 255,255,255
+			DrawRect 0,248+0*30,800,1
+			DrawRect 0,248+1*30,800,1
+			DrawRect 0,248+2*30,800,1
+			DrawRect 0,248+3*30,800,1
+			DrawRect 0,248+4*30,800,1
+			DrawRect 0,248+5*30,800,1
+			DrawRect 0,248+6*30,800,1
+			DrawRect 0,248+7*30,800,1
 			
-			rect 0  ,248,1,210,1
-			rect 130,248,1,210,1
-			rect 298,248,1,210,1
-			rect 466,248,1,210,1
-			rect 633,248,1,210,1
-			rect 799,248,1,210,1
+			DrawRect 0  ,248,1,210
+			DrawRect 130,248,1,210
+			DrawRect 298,248,1,210
+			DrawRect 466,248,1,210
+			DrawRect 633,248,1,210
+			DrawRect 799,248,1,210
 		End Select
 
 		Menu_DrawFrames()
-    origin 0,0
+    SetOrigin 0,0
 		
 End Function
 
@@ -722,110 +726,114 @@ End Function
 '------------------------------------------------------------------------------------ DrawFrames
 Function Menu_DrawFrames()
 
-	For Frame = EachIn T_Frame
-	
+	Local Frames:T_Frame[] = T_Frame[](FrameCollection.ToArray())
+	For Local x=0 To Frames.Length - 1
+		Frame = Frames[x]
+		Local active
 		If Frame.locked=1
-			Color 202,15,43
+			SetColor 202,15,43
 			active = 0
 		ElseIf (xmouse>=Frame.x1) And (xmouse<=Frame.x2) And (ymouse>=Frame.y1) And (ymouse<=Frame.y2) Then
-			Color 122,44,252
+			SetColor 122,44,252
 			active = 1
 		Else
-			color 255,255,255
+			SetColor 255,255,255
 			active = 0
 		EndIf
 		
 		Select Frame.kind
 		Case 1
 			If Frame.name="SHOP" And Shop_On Then	
-				Text Frame.x1+2,Frame.y1-8,"x"
+				DrawText "x",Frame.x1+2,Frame.y1-8
 			ElseIf Frame.name="SHRINKING" And Menu_Shrinking_On	Then	
-				Text Frame.x1+2,Frame.y1-8,"x"
+				DrawText "x",Frame.x1+2,Frame.y1-8
 			ElseIf Frame.name="WHEEL"     And Wheel_On 			Then	
-				Text Frame.x1+2,Frame.y1-8,"x"
+				DrawText "x",Frame.x1+2,Frame.y1-8
 			ElseIf Frame.name="SPECIAL"   And Special_On 		Then	
-				Text Frame.x1+2,Frame.y1-8,"x"
+				DrawText "x",Frame.x1+2,Frame.y1-8
 			ElseIf Frame.name="MUSIC"     And Music_On 			Then	
-				Text Frame.x1+2,Frame.y1-8,"x"
+				DrawText "x",Frame.x1+2,Frame.y1-8
 			ElseIf Frame.name="PITCH"     And Pitch_On 			Then	
-				Text Frame.x1+2,Frame.y1-8,"x"
+				DrawText "x",Frame.x1+2,Frame.y1-8
 			ElseIf Frame.name="VIDEO"     And Video_On 			Then	
-				Text Frame.x1+2,Frame.y1-8,"x"
+				DrawText "x",Frame.x1+2,Frame.y1-8
 			ElseIf Frame.name="ALARM"     And Menu_Alarm_On Then	
-				Text Frame.x1+2,Frame.y1-8,"x"
+				DrawText "x",Frame.x1+2,Frame.y1-8
 			EndIf
 			
-			Rect Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2,0
-			Rect Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1,0
-			Color 202,15,43
-			text Frame.x1+Frame.TextOffset,Frame.y1-8,Frame.txt$
+			DrawRectFrame Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2
+			DrawRectFrame Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1
+			SetColor 202,15,43
+			DrawText Frame.txt$,Frame.x1+Frame.TextOffset,Frame.y1-8
 		Case 2
-			mitte = (Frame.x2-Frame.x1)/2+Frame.x1
+			Local mitte = (Frame.x2-Frame.x1)/2+Frame.x1
 			
-			line Frame.x1-1,Frame.y2,mitte,Frame.y1
-			line Frame.x1,Frame.y2,mitte,Frame.y1+1
-			line Frame.x2+1,Frame.y2,mitte,Frame.y1
-			line Frame.x2,Frame.y2,mitte,Frame.y1+1
-			line Frame.x1,Frame.y2,Frame.x2,Frame.y2
-			line Frame.x1,Frame.y2-1,Frame.x2,Frame.y2-1
-'			Rect Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2,0
-'			Rect Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1,0
-'			line Frame.x1,Frame.y2,mitte+1,Frame.y1
-'			line Frame.x1-1,Frame.y2,mitte,Frame.y1
-'			line Frame.x2-1,Frame.y2,mitte-2,Frame.y1
-'			line Frame.x2,Frame.y2,mitte-1,Frame.y1
+			DrawLine Frame.x1-1,Frame.y2,mitte,Frame.y1
+			DrawLine Frame.x1,Frame.y2,mitte,Frame.y1+1
+			DrawLine Frame.x2+1,Frame.y2,mitte,Frame.y1
+			DrawLine Frame.x2,Frame.y2,mitte,Frame.y1+1
+			DrawLine Frame.x1,Frame.y2,Frame.x2,Frame.y2
+			DrawLine Frame.x1,Frame.y2-1,Frame.x2,Frame.y2-1
+'			DrawRectFrame Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2
+'			DrawRectFrame Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1
+'			DrawLine Frame.x1,Frame.y2,mitte+1,Frame.y1
+'			DrawLine Frame.x1-1,Frame.y2,mitte,Frame.y1
+'			DrawLine Frame.x2-1,Frame.y2,mitte-2,Frame.y1
+'			DrawLine Frame.x2,Frame.y2,mitte-1,Frame.y1
 			If(Frame.locked = 0)
-				frame = before frame
-				If (xmouse>=Frame.x1) And (xmouse<=Frame.x2) And (ymouse>=Frame.y1) And (ymouse<=Frame.y2) Then Color 122,44,252
-				frame = after frame
+				if (x>0) Frame = Frames[x-1]
+				If (xmouse>=Frame.x1) And (xmouse<=Frame.x2) And (ymouse>=Frame.y1) And (ymouse<=Frame.y2) Then SetColor 122,44,252
+				Frame = Frames[x]
 			EndIf
 			
       If Frame.name = "P_HERO_UP"   Then
-				Text Frame.x1+20,Frame.y1-3,Im_Player(B_PlayerHero).Name$
+				DrawText Im_Player[B_PlayerHero].Name$,Frame.x1+20,Frame.y1-3
 				DrawImage Im_Player_Menu,Frame.x1+154,Frame.y1+22,B_PlayerHero
 			ElseIf Frame.name = "TIME_UP" Then
-							f# =  B_Time
-      	Tempstring$ = (f/2)+" min"
-      	If B_Time > 2 Then Tempstring$ =	Tempstring$+"s"
-				Text Frame.x1+20,Frame.y1-3,Tempstring$
+							Local f# =  B_Time
+		Local sb:TStringBuilder = New TStringBuilder(8)
+		sb.FormatFloat("%.1f", (f/2))
+		sb.Append(" min")
+      	If B_Time > 2 Then sb.Append("s")
+				DrawText sb.ToString(),Frame.x1+20,Frame.y1-3
 			ElseIf Frame.name = "P_TEAM_UP"   Then
-				Text Frame.x1+20,Frame.y1-3,Array_Team$(B_PlayerTeam)
+				DrawText Array_Team$[B_PlayerTeam],Frame.x1+20,Frame.y1-3
       ElseIf Frame.name = "P_DEVICE_UP" Then
-				Text Frame.x1+20,Frame.y1-3,Array_Device$(B_PlayerDevice)
+				DrawText Array_Device$[B_PlayerDevice],Frame.x1+20,Frame.y1-3
       ElseIf Frame.name = "GAME_UP"     Then
-				Text Frame.x1+20,Frame.y1-3,Array_Game$(Game_Mode)
+				DrawText Array_Game$[Game_Mode],Frame.x1+20,Frame.y1-3
 			ElseIf Frame.name = "LEVEL_UP"		Then
-				Text Frame.x1+20,Frame.y1-3,Array_Level$(Level)
+				DrawText Array_Level$[Level],Frame.x1+20,Frame.y1-3
 			ElseIf Frame.name = "LEVEL_UP"		Then
-				Text Frame.x1+20,Frame.y1-3,Array_Level$(Level)
+				DrawText Array_Level$[Level],Frame.x1+20,Frame.y1-3
 			ElseIf Frame.name = "WINS_UP"		  Then
-				Text Frame.x1+20,Frame.y1-3,WinsNeeded
+				DrawText WinsNeeded,Frame.x1+20,Frame.y1-3
 				
 			ElseIf Left$(Frame.name,1)="!" Then
-				DrawImage(Im_Items,Frame.x1-25,Frame.y1+8,Anim_Items(Frame.TextOffset).Frame)			
-				z%=Mid$(Frame.name,2,2)
+				DrawImage(Im_Items,Frame.x1-25,Frame.y1+8,Anim_Items[Frame.TextOffset].Frame)			
+				Local z%=Int(Mid$(Frame.name,2,2))
 				Menu_PrintItem(Frame.x1+20,Frame.y1-3,z)
       EndIf
 
 			If Left$(Frame.name,1)<>"!" Then	
-				Color 202,15,43
-				text Frame.x1+Frame.TextOffset,Frame.y1-3,Frame.txt$
+				SetColor 202,15,43
+				DrawText Frame.txt$,Frame.x1+Frame.TextOffset,Frame.y1-3
 			EndIf
 		Case 3
-			mitte = (Frame.x2-Frame.x1)/2+Frame.x1
-			line Frame.x1-1,Frame.y1,mitte,Frame.y2
-			line Frame.x1,Frame.y1,mitte,Frame.y2-1
-			line Frame.x2+1,Frame.y1,mitte,Frame.y2
-			line Frame.x2,Frame.y1,mitte,Frame.y2-1
-			line Frame.x1,Frame.y1,Frame.x2,Frame.y1
-			line Frame.x1,Frame.y1+1,Frame.x2,Frame.y1+1
+			Local mitte = (Frame.x2-Frame.x1)/2+Frame.x1
+			DrawLine Frame.x1-1,Frame.y1,mitte,Frame.y2
+			DrawLine Frame.x1,Frame.y1,mitte,Frame.y2-1
+			DrawLine Frame.x2+1,Frame.y1,mitte,Frame.y2
+			DrawLine Frame.x2,Frame.y1,mitte,Frame.y2-1
+			DrawLine Frame.x1,Frame.y1,Frame.x2,Frame.y1
+			DrawLine Frame.x1,Frame.y1+1,Frame.x2,Frame.y1+1
 '			
-'			Rect Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2,0
-'			Rect Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1,0
-'			line Frame.x1,Frame.y1-1,mitte+1,Frame.y2-1
-'			line Frame.x1-1,Frame.y1-1,mitte,Frame.y2-1
-'			line Frame.x2-1,Frame.y1-1,mitte-2,Frame.y2-1
-'			line Frame.x2,Frame.y1-1,mitte-1,Frame.y2-1
+'			DrawRectFrame Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2
+'			DrawRectFrame Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1
+'			DrawLine Frame.x1,Frame.y1-1,mitte+1,Frame.y2-1
+'			DrawLine Frame.x1-1,Frame.y1-1,mitte,Frame.y2-1
+'			DrawLine Frame.x2-1,Frame.y1-1,mitte-2,Frame.y2-1
+'			DrawLine Frame.x2,Frame.y1-1,mitte-1,Frame.y2-1
 		Case 4
 			If Frame.name ="INP_CONFIG"
 				If B_PlayerDevice=0 Then
@@ -834,61 +842,62 @@ Function Menu_DrawFrames()
 				 	Frame.txt="JoyConfig"
 				EndIf
 			EndIf	
-			Rect Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2,0
-			Rect Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1,0
-			text Frame.x1+2,Frame.y1-2,Frame.txt$
+			DrawRectFrame Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2
+			DrawRectFrame Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1
+			DrawText Frame.txt$,Frame.x1+2,Frame.y1-2
 		Case 5
-		  Rect Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2,0
-			Rect Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1,0
+		  DrawRectFrame Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2
+			DrawRectFrame Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1
+			Local vol#
 			If Frame.name$ = "ALARMVOLUME" Then vol# = alarmvolume
 			If Frame.name$ = "MUSICVOLUME" Then vol# = musicvolume
-			Rect Frame.x1+1,Frame.y1+1,vol#*(Frame.x2-Frame.x1-2),Frame.y2-Frame.y1-2,1
+			DrawRect Frame.x1+1,Frame.y1+1,vol#*(Frame.x2-Frame.x1-2),Frame.y2-Frame.y1-2
 		Case 6
-			FrameLenght# = (Frame.y2-1)-(Frame.y1+1)
-		  Rect Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2,0
-			Rect Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1,0
-
+			Local FrameLenght# = (Frame.y2-1)-(Frame.y1+1)
+		  DrawRectFrame Frame.x1-1,Frame.y1-1,Frame.x2-Frame.x1+2,Frame.y2-Frame.y1+2
+			DrawRectFrame Frame.x1,Frame.y1,Frame.x2-Frame.x1,Frame.y2-Frame.y1
+			Local vol#,BarLenght#
 			If Frame.name$ = "CONFIG_BAR"  Then
 				BarLenght# = FrameLenght#/(C_MaxConfigs/Float(C_MaxConShown))
 				vol# = ConfigEntryOffset/(C_MaxConfigs-Float(C_MaxConShown))
 			EndIf 			     			
-			Rect Frame.x1+1,Frame.y1+1+(FrameLenght#-BarLenght#)*vol,Frame.x2-Frame.x1-2,BarLenght#,1
+			DrawRect Frame.x1+1,Frame.y1+1+(FrameLenght#-BarLenght#)*vol,Frame.x2-Frame.x1-2,BarLenght#
 		Case 7
 			If Left$(Frame.name,6)="PLAYER" Then					
-				z%=Mid$(Frame.name,8,1)
+				Local z%=Int(Mid$(Frame.name,8,1))
 				Menu_PrintPlayers(z-1,Frame.x1,Frame.y1)
 			ElseIf Left$(Frame.name,6)="CONFIG" Then					
-				z%=Right$(Frame.name,1)
+				Local z%=Int(Right$(Frame.name,1))
 				If ConfigEntryChoosed=z Then
-					color 69,152,117
+					SetColor 69,152,117
 					If Cursor_Counter<30 Then	
-						Text Frame.x1+30,Frame.y1, Frame.txt$+"|"
+						DrawText Frame.txt$+"|",Frame.x1+30,Frame.y1
 					Else
-						Text Frame.x1+30,Frame.y1, Frame.txt$
+						DrawText Frame.txt$,Frame.x1+30,Frame.y1
 					EndIf
 				Else
-					Text Frame.x1+30,Frame.y1, Array_Configs(ConfigEntryOffset+z-1)
+					DrawText Array_Configs[ConfigEntryOffset+z-1],Frame.x1+30,Frame.y1
 				EndIf
-				Text Frame.x1,Frame.y1, (ConfigEntryOffset+z)
+				DrawText (ConfigEntryOffset+z),Frame.x1,Frame.y1
 			ElseIf Frame.Name$="P_NAME"
-				If (Cursor_Mode=1) Then color 69,152,117
+				If (Cursor_Mode=1) Then SetColor 69,152,117
 				If Cursor_Counter<30 And (Cursor_Mode=1) Then
-					Text Frame.x1+20,Frame.y1-2,Frame.txt$+"|"
+					DrawText Frame.txt$+"|",Frame.x1+20,Frame.y1-2
 				Else
-					text Frame.x1+20,Frame.y1-2,Frame.txt$		
+					DrawText Frame.txt$,Frame.x1+20,Frame.y1-2		
 				EndIf
-				Color 202,15,43
-				text Frame.x1+Frame.TextOffset,Frame.y1-2,"Name"
+				SetColor 202,15,43
+				DrawText "Name",Frame.x1+Frame.TextOffset,Frame.y1-2
 			ElseIf Frame.Name$="NETCHAT"
 				If Cursor_Mode=0 Then
-	      	color 69,152,117	
+	      	SetColor 69,152,117	
 					If Cursor_Counter<30 Then
-						Text Frame.x1,Frame.y1,">"+Net_chat$+"_"
+						DrawText ">"+Net_chat$+"_",Frame.x1,Frame.y1
 					Else
-						Text Frame.x1,Frame.y1,">"+Net_chat$
+						DrawText ">"+Net_chat$,Frame.x1,Frame.y1
 					EndIf
 				Else
-					Text Frame.x1,Frame.y1,">"+Net_chat$
+					DrawText ">"+Net_chat$,Frame.x1,Frame.y1
 				EndIf
 			ElseIf Frame.Name$="START" Or Frame.Name$="STARTLOCAL"
 				DrawImage Im_Buttons,Frame.x1,Frame.y1,2+active
@@ -905,7 +914,7 @@ Function Menu_DrawFrames()
 			EndIf
 		
 		Case 8
-			Text Frame.x1+5,Frame.y1+2,GetInputAscii(Frame.Name$)
+			DrawText GetInputAscii(Frame.Name$),Frame.x1+5,Frame.y1+2
 		End Select
 	Next
 	
@@ -914,7 +923,7 @@ End Function
 
 '------------------------------------------------------------------------------------- FindFrame
 Function Menu_FindFrame( name$ )
-	For Frame.T_Frame=EachIn T_Frame
+	For Frame:T_Frame=EachIn FrameCollection
 		If Frame.Name=name$ Then 
 			Return True
 		EndIf
@@ -929,7 +938,7 @@ Function Menu_AddPlayer(name$,Comp$,CompId,Team,Hero,Device)
 
 	If (MaxPlayer>=9) Then Return False
 		
-	For Net_Player=EachIn T_NetPlayer
+	For Net_Player=EachIn Net_PlayerCollection
 		If Net_Player.Name$=Name$ Then Return False
 	Next
 	Net_Player=New T_NetPlayer
@@ -940,35 +949,37 @@ Function Menu_AddPlayer(name$,Comp$,CompId,Team,Hero,Device)
 	Net_Player.Team=Team
 	Net_Player.Device=Device
 	
-	Net_Player.DevCodeLeft1 = InpDeviceCode(0,0)
-	Net_Player.DevCodeLeft2 = InpDeviceCode(6,0)
-	Net_Player.DevCodeLeft3 = InpDeviceCode(12,0)
-	Net_Player.DevCodeLeft4 = InpDeviceCode(18,0)
+	Net_Player.DevCodeLeft1 = InpDeviceCode[0,0]
+	Net_Player.DevCodeLeft2 = InpDeviceCode[6,0]
+	Net_Player.DevCodeLeft3 = InpDeviceCode[12,0]
+	Net_Player.DevCodeLeft4 = InpDeviceCode[18,0]
 	
-	Net_Player.DevCodeRight1 = InpDeviceCode(1,0)
-	Net_Player.DevCodeRight2 = InpDeviceCode(7,0)
-	Net_Player.DevCodeRight3 = InpDeviceCode(13,0)
-	Net_Player.DevCodeRight4 = InpDeviceCode(19,0)
+	Net_Player.DevCodeRight1 = InpDeviceCode[1,0]
+	Net_Player.DevCodeRight2 = InpDeviceCode[7,0]
+	Net_Player.DevCodeRight3 = InpDeviceCode[13,0]
+	Net_Player.DevCodeRight4 = InpDeviceCode[19,0]
 	
-	Net_Player.DevCodeUp1 = InpDeviceCode(2,0)
-	Net_Player.DevCodeUp2 = InpDeviceCode(8,0)
-	Net_Player.DevCodeUp3 = InpDeviceCode(14,0)
-	Net_Player.DevCodeUp4 = InpDeviceCode(20,0)
+	Net_Player.DevCodeUp1 = InpDeviceCode[2,0]
+	Net_Player.DevCodeUp2 = InpDeviceCode[8,0]
+	Net_Player.DevCodeUp3 = InpDeviceCode[14,0]
+	Net_Player.DevCodeUp4 = InpDeviceCode[20,0]
 	
-	Net_Player.DevCodeDown1 = InpDeviceCode(3,0)
-	Net_Player.DevCodeDown2 = InpDeviceCode(9,0)
-	Net_Player.DevCodeDown3 = InpDeviceCode(15,0)
-	Net_Player.DevCodeDown4 = InpDeviceCode(21,0)
+	Net_Player.DevCodeDown1 = InpDeviceCode[3,0]
+	Net_Player.DevCodeDown2 = InpDeviceCode[9,0]
+	Net_Player.DevCodeDown3 = InpDeviceCode[15,0]
+	Net_Player.DevCodeDown4 = InpDeviceCode[21,0]
 
-	Net_Player.DevCodeBomb1 = InpDeviceCode(4,0)
-	Net_Player.DevCodeBomb2 = InpDeviceCode(10,0)
-	Net_Player.DevCodeBomb3 = InpDeviceCode(16,0)
-	Net_Player.DevCodeBomb4 = InpDeviceCode(22,0)
+	Net_Player.DevCodeBomb1 = InpDeviceCode[4,0]
+	Net_Player.DevCodeBomb2 = InpDeviceCode[10,0]
+	Net_Player.DevCodeBomb3 = InpDeviceCode[16,0]
+	Net_Player.DevCodeBomb4 = InpDeviceCode[22,0]
 
-	Net_Player.DevCodePause1 = InpDeviceCode(5,0)
-	Net_Player.DevCodePause2 = InpDeviceCode(11,0)
-	Net_Player.DevCodePause3 = InpDeviceCode(17,0)
-	Net_Player.DevCodePause4 = InpDeviceCode(23,0)
+	Net_Player.DevCodePause1 = InpDeviceCode[5,0]
+	Net_Player.DevCodePause2 = InpDeviceCode[11,0]
+	Net_Player.DevCodePause3 = InpDeviceCode[17,0]
+	Net_Player.DevCodePause4 = InpDeviceCode[23,0]
+
+	Net_PlayerCollection.AddLast(Net_Player)
 		
 	MaxPlayer=MaxPlayer + 1
 	
@@ -978,7 +989,8 @@ End Function
 
 '----------------------------------------------------------------------------------- HandleMouse
 Function Menu_HandleMouse()
-	xmouse=MouseX().ymouse=MouseY()
+	xmouse=MouseX()
+	ymouse=MouseY()
 	
 	Mouse_Click$=""
 
@@ -987,36 +999,38 @@ Function Menu_HandleMouse()
 	If click_lock > 0
 		click_lock = click_lock-1
 	Else
-		If MouseDown(1) = 0 : first_click = True
-	  ElseIf MouseDown(1) And ((MilliSecs()-mouse_oldtime) > mouse_time Or first_click) Then
-			For Frame = EachIn T_Frame
+		'If MouseHit(1) = 0
+		'	first_click = True
+	  	'ElseIf MouseHit(1) And ((MilliSecs()-mouse_oldtime) > mouse_time Or first_click) Then
+	  	If MouseHit(1) Then
+			For Frame = EachIn FrameCollection
 				If (xmouse>=Frame.x1) And (xmouse<=Frame.x2) And (ymouse>=Frame.y1) And (ymouse<=Frame.y2)
 					If (Frame.locked = 0) Then Mouse_Click$=Frame.Name$
 				EndIf				
 			Next		
 			MouseHitx = xmouse
 			MouseHity = ymouse
-			If first_click
-				mouse_time = 700
-				first_click = False
-			Else mouse_time = 80
-		EndIf  		
+			'If first_click
+			'	mouse_time = 700
+			'	first_click = False
+			'Else mouse_time = 80
+		'EndIf  		
 					
-		mouse_oldtime = MilliSecs()
+		'mouse_oldtime = MilliSecs()
 		EndIf
 	EndIf
 	
-	Color 255,255,255
+	SetColor 255,255,255
 	DrawImage Im_Mouse,xmouse,ymouse
-	Color 100,100,100
-	Line 0,ymouse,800,ymouse
-	Line xmouse,0,xmouse,600
+	SetColor 100,100,100
+	DrawLine 0,ymouse,800,ymouse
+	DrawLine xmouse,0,xmouse,600
 '	If Net_Type = 1
-'		Color 202,15,43
-'		text xmouse_host+13,ymouse_host,"Host",0,1
-'		Line xmouse_host,ymouse_host,xmouse_host+10,ymouse_host
-'		Line xmouse_host,ymouse_host,xmouse_host+5,ymouse_host+3
-'		Line xmouse_host,ymouse_host,xmouse_host+5,ymouse_host-3
+'		SetColor 202,15,43
+'		DrawText "Host",xmouse_host+13,ymouse_host-TextHeight("Host")/2
+'		DrawLine xmouse_host,ymouse_host,xmouse_host+10,ymouse_host
+'		DrawLine xmouse_host,ymouse_host,xmouse_host+5,ymouse_host+3
+'		DrawLine xmouse_host,ymouse_host,xmouse_host+5,ymouse_host-3
 '		If(mouseclick_host)
 '			mouseclick_host = False	
 '			MouseHitx = xmouse_host
@@ -1033,34 +1047,34 @@ End Function
 Function Menu_HandleEvent(Event$)
 
 	If Left$(Event,1)="!" Then					' Change MaxItems?
-		z%=Mid$(Event,2,2)
+		Local z%=Int(Mid$(Event,2,2))
 		If Right$(Event,2)="UP" Then
-			If MaxItems(z)=99 Then
-				MaxItems(z)=0
-			ElseIf MaxItems(z)>=50 Then
-				MaxItems(z)=99
+			If MaxItems[z]=99 Then
+				MaxItems[z]=0
+			ElseIf MaxItems[z]>=50 Then
+				MaxItems[z]=99
 			Else
-				MaxItems(z)=MaxItems(z)+1
+				MaxItems[z]=MaxItems[z]+1
 			EndIf
 		Else
-			If MaxItems(z)<=0 Then
-				MaxItems(z)=99
-			ElseIf MaxItems(z)>=99
-				MaxItems(z)=50
+			If MaxItems[z]<=0 Then
+				MaxItems[z]=99
+			ElseIf MaxItems[z]>=99
+				MaxItems[z]=50
 			Else
-				MaxItems(z)=MaxItems(z)-1
+				MaxItems[z]=MaxItems[z]-1
 			EndIf
 		EndIf
 		PlayWav(WAV_MouseClick,0,0)
 		
 	ElseIf Left$(Event$,6)="PLAYER" Then			' Kill a Player?
 
-		z%=Right$(Event$,1)
-		For Net_Player= EachIn T_NetPlayer
+		Local z%=Int(Right$(Event$,1))
+		For Net_Player= EachIn Net_PlayerCollection
 			If (z=1) And (Net_Player.CompID=Net_MyNetID) Then
 '				If Net_Type=2 Then SendNetMsg(9,Event$,Net_MyNetID,0,0)
 				If Net_Type<>0 Then
-					dat$=LSet(Net_Player.CompID,10)
+					Local dat$=LSet(Net_Player.CompID,10)
 					dat$=dat$+LSet(Net_Player.CompName$,10)
 					dat$=dat$+LSet(Net_Player.Name$,40)
 
@@ -1104,8 +1118,8 @@ Function Menu_HandleEvent(Event$)
 				InpDeviceCode[17,0]= Net_Player.DevCodePause3
 				InpDeviceCode[23,0]= Net_Player.DevCodePause4
 				
-				SetBuffer BackBuffer()
-				Delete Net_Player
+				SetRenderImage(Null)
+				Net_PlayerCollection.Remove(Net_Player,False,False)
 				MaxPlayer=MaxPlayer-1
 				z=99
 				Exit
@@ -1115,7 +1129,7 @@ Function Menu_HandleEvent(Event$)
 	
 	ElseIf Left$(Event,7)="INPCODE" Then					
 		PlayWav(WAV_MouseClick,0,0)
-		i=1
+		Local i=1
 		If Right(Event,5)="RIGHT"
 			i=2
 		Else If Right(Event,2)="UP"
@@ -1128,14 +1142,14 @@ Function Menu_HandleEvent(Event$)
 			i=6	
 		EndIf
 			
-		j=Mid(Event,9,1)
+		Local j=Int(Mid(Event,9,1))
 		GetInput	=	(j-1)*6+i
 		
 	ElseIf Left$(Event,12)="INPUT_DEF_LD" Then					
 		PlayWav(WAV_MouseClick,0,0)
-		LoadDefaultInput(1,Right(Event,1))
+		LoadDefaultInput(1,Int(Right(Event,1)))
 	ElseIf Left$(Event,12)="INPUT_DEF_SV" Then					
-		If SaveDefaultInput(Right(Event,1))
+		If SaveDefaultInput(Int(Right(Event,1)))
 			PlayWav(WAV_MouseClick,0,0)
 		Else
 			PlayWav(WAV_MouseError,0,0)
@@ -1178,8 +1192,8 @@ Function Menu_HandleEvent(Event$)
 				EndIf
 				
 			Case "RESET"
-				For x=0 To 20				' Set all Items To AUTO
-					MaxItems(x)=99
+				For Local x=0 To 20				' Set all Items To AUTO
+					MaxItems[x]=99
 				Next
 				PlayWav(WAV_MouseClick,0,0)
 			
@@ -1221,7 +1235,7 @@ Function Menu_HandleEvent(Event$)
 			Case "TIME_UP"
 				B_Time=B_Time + 1
 				PlayWav(WAV_MouseClick,0,0)
-				If B_Time=16 Then B_Time=1
+				If B_Time=16 Then B_Time=2
 				
 			Case "SHOP"
 				Shop_On=Not Shop_On
@@ -1275,16 +1289,16 @@ Function Menu_HandleEvent(Event$)
 				Menu_FindFrame("P_NAME")
 				If Menu_AddPlayer(Frame.Txt$,Net_MyName$,Net_MyNetId,B_PlayerTeam,B_PlayerHero,B_PlayerDevice) Then
 					
-					dat$=LSet(Net_Player.CompID,10)
+					Local dat$=LSet(Net_Player.CompID,10)
 					dat$=dat$+LSet(Net_Player.CompName$,10)
 					dat$=dat$+LSet(Net_Player.Name$,40)
 					dat$=dat$+LSet(Net_Player.Team,1)
 					dat$=dat$+LSet(Net_Player.Device,1)
-					dat$=dat$+LSet(Im_Player(Net_Player.Hero).File$,30)
+					dat$=dat$+LSet(Im_Player[Net_Player.Hero].File$,30)
 					If Net_Type<>0 Then	SendNetMsg(10,Dat$,Net_MyNetID,0,True)
 					
-					nr 			=  Int(Right$(Frame.Txt$,1))
-					lenght 	=  Len(Frame.Txt$)
+					Local nr 			=  Int(Right$(Frame.Txt$,1))
+					Local lenght 	=  Len(Frame.Txt$)
 					If nr>0 And nr<=9 Then
 						If nr = 9 Then nr = 0
 						lenght = lenght-1
@@ -1366,8 +1380,8 @@ Function Menu_HandleEvent(Event$)
 			Case "CONFIG_BAR"
 				PlayWav(WAV_MouseClick,0,0)
 	      Menu_FindFrame(event$)
-				FrameLenght# = (Frame.y2-1)-(Frame.y1+1)
-				BarLenght# = FrameLenght#/(C_MaxConfigs/Float(C_MaxConShown))
+				Local FrameLenght# = (Frame.y2-1)-(Frame.y1+1)
+				Local BarLenght# = FrameLenght#/(C_MaxConfigs/Float(C_MaxConShown))
 					
 				ConfigEntryOffset = (ymouse-(Frame.y1+BarLenght#/2))/(FrameLenght#-BarLenght#)*(C_MaxConfigs-C_MaxConShown)
 				If ConfigEntryOffset<0 Then
@@ -1385,11 +1399,11 @@ Function Menu_HandleEvent(Event$)
 	EndIf
 	
 	If Left$(Event$,7)="CONFIG-" Then
-		If ConfigEntryChoosed <> Right$(Event$,1)	
-			ConfigEntryChoosed = Right$(Event$,1)
+		If ConfigEntryChoosed <> Int(Right$(Event$,1))	
+			ConfigEntryChoosed = Int(Right$(Event$,1))
 			PlayWav(WAV_MouseClick,0,0)
 			menu_findframe("CONFIG-"+ConfigEntryChoosed)
-			Frame.txt$=Array_Configs$(ConfigEntryChoosed+ConfigEntryOffset-1)
+			Frame.txt$=Array_Configs$[ConfigEntryChoosed+ConfigEntryOffset-1]
 			Cursor_Mode = 3
 		EndIf
 	Else
@@ -1405,19 +1419,15 @@ End Function
 '---------------------------------------------------------------------------------- PrintPlayers
 Function Menu_PrintPlayers(nr,xpos,ypos)
 
-	Net_Player = first T_NetPlayer
-	
+	If nr >= Net_PlayerCollection.Count() Then Return
+	Net_Player = T_NetPlayer(Net_PlayerCollection.ValueAtIndex(nr))
 	If Net_Player <> Null
-		For x=1 To nr
-			Net_Player = after Net_Player
-			If Net_Player = Null Then Return
-		Next
-		If Net_Player.CompId=Net_MyNetID Then Text xpos+2,ypos-3,"*"
-		Text xpos+12,ypos-3,Net_Player.Name$
-		Text xpos+192,ypos-3,Net_Player.CompName$
-		Text xpos+259,ypos-3,Array_Team$(Net_Player.Team)
-		Text xpos+325,ypos-3,Im_Player(Net_Player.Hero).Name$
-		Text xpos+437,ypos-3,Array_Device$(Net_Player.Device)
+		If Net_Player.CompId=Net_MyNetID Then DrawText "*",xpos+2,ypos-3
+		DrawText Net_Player.Name$,xpos+12,ypos-3
+		DrawText Net_Player.CompName$,xpos+192,ypos-3
+		DrawText Array_Team$[Net_Player.Team],xpos+259,ypos-3
+		DrawText Im_Player[Net_Player.Hero].Name$,xpos+325,ypos-3
+		DrawText Array_Device$[Net_Player.Device],xpos+437,ypos-3
 	EndIf
 
 End Function
@@ -1425,10 +1435,10 @@ End Function
 
 '------------------------------------------------------------------------------------- PrintItem
 Function Menu_PrintItem(x,y,z)
-	If MaxItems(z)=99 Then
-		Text x,y,"auto"
+	If MaxItems[z]=99 Then
+		DrawText "auto",x,y
 	Else
-		Text x,y,MaxItems(z)
+		DrawText MaxItems[z],x,y
 	EndIf
 End Function
 
@@ -1446,11 +1456,12 @@ Function Menu_DrawBombs(action$,action2$="")
 		MenuBlue.explode  = 0
 		MenuBlue.want_explode  = 0
 		
-		MenuBlue.Image = LoadAnimImage("gfx\menu_blue.png",25, 25,0,8)
-		maskimage MenuBlue.Image,0,128,0
-		midhandle MenuBlue.Image
+		SetMaskColor 0,128,0
+		MenuBlue.Image = LoadAnimImage("gfx/menu_blue.png",25, 25,0,8)
+		MidHandleImage MenuBlue.Image
+		SetMaskColor 0,0,0
 		
-		MenuBlue.Sound = LoadSound("Player.blue.mp3")
+		MenuBlue.Sound = LoadSound("Player.blue.ogg")
 		
 		'Red Bomb
 		MenuRedBomb  = New T_MenuRedBomb
@@ -1464,41 +1475,42 @@ Function Menu_DrawBombs(action$,action2$="")
 		MenuRedBomb.timer = MilliSecs()
 		MenuRedBomb.explode  	= 0	
 		
-		Im_MenuRedBombExplode = LoadAnimImage("gfx\explosion 150x150x19.png",150,150,0,19)
-		scaleimage 	Im_MenuRedBombExplode,2,2
-	  midhandle   Im_MenuRedBombExplode
+		Im_MenuRedBombExplode = LoadAnimImage("gfx/explosion 150x150x19.png",150,150,0,19)
+	  MidHandleImage   Im_MenuRedBombExplode
 	  
 		'Bombs
-		For x=0 To C_MaxMenuBombs-1
-			MenuBomb(x) = New T_MenuBomb
-			MenuBomb(x).posx  = Rand(C_ScreenX)
-			MenuBomb(x).posy  = Rand(C_ScreenY)
-			MenuBomb(x).frame = Rand(7)
-			MenuBomb(x).dist  = ((6) * (1-1.04^-x))  +1
+		For Local x=0 To C_MaxMenuBombs-1
+			MenuBomb[x] = New T_MenuBomb
+			MenuBomb[x].posx  = Rand(C_ScreenX)
+			MenuBomb[x].posy  = Rand(C_ScreenY)
+			MenuBomb[x].frame = Rand(7)
+			MenuBomb[x].dist  = ((6) * (1-1.04^-x))  +1
 		Next
 		
-		Im_MenuBomb = LoadAnimImage("gfx\menubombs.png",33,33,0,56)
-		maskimage Im_MenuBomb,0,128,0
-		midhandle Im_MenuBomb
+		SetMaskColor 0,128,0
+		Im_MenuBomb = LoadAnimImage("gfx/menubombs.png",33,33,0,56)
+		MidHandleImage Im_MenuBomb
+		SetMaskColor 0,0,0
 		
-		Im_MenuBombExplode(0) = LoadAnimImage("gfx\explosion 150x150x19.png",150,150,0,19)
-		Im_MenuBombExplode(1) = LoadAnimImage("gfx\explosion 120x120x19.png",120,120,0,19)
-		Im_MenuBombExplode(2) = LoadAnimImage("gfx\explosion 90x90x19.png",   90, 90,0,19)
-		Im_MenuBombExplode(3) = LoadAnimImage("gfx\explosion 60x60x19.png",   60, 60,0,19)
-		Im_MenuBombExplode(4) = LoadAnimImage("gfx\explosion 45x45x19.png",   45, 45,0,19)
-		Im_MenuBombExplode(5) = LoadAnimImage("gfx\explosion 30x30x19.png",   30, 30,0,19)
-		Im_MenuBombExplode(6) = LoadAnimImage("gfx\explosion 15x15x19.png",   15, 15,0,19)
+		Im_MenuBombExplode[0] = LoadAnimImage("gfx/explosion 150x150x19.png",150,150,0,19)
+		Im_MenuBombExplode[1] = LoadAnimImage("gfx/explosion 120x120x19.png",120,120,0,19)
+		Im_MenuBombExplode[2] = LoadAnimImage("gfx/explosion 90x90x19.png",   90, 90,0,19)
+		Im_MenuBombExplode[3] = LoadAnimImage("gfx/explosion 60x60x19.png",   60, 60,0,19)
+		Im_MenuBombExplode[4] = LoadAnimImage("gfx/explosion 45x45x19.png",   45, 45,0,19)
+		Im_MenuBombExplode[5] = LoadAnimImage("gfx/explosion 30x30x19.png",   30, 30,0,19)
+		Im_MenuBombExplode[6] = LoadAnimImage("gfx/explosion 15x15x19.png",   15, 15,0,19)
 		
-		For x=0 To 6
-			midhandle Im_MenuBombExplode(x)
+		For Local x=0 To 6
+			MidHandleImage Im_MenuBombExplode[x]
 		Next
 		
-		BombSound    = LoadSound("sfx\implosion.mp3")
-		BombSoundRed = LoadSound("sfx\redexplode.mp3")
+		BombSound    = LoadSound("sfx/implosion.ogg")
+		BombSoundRed = LoadSound("sfx/redexplode.ogg")
 		
 		'Mousepointer
-		Im_MousePointer		    = CreateImage(1,1,1,1)
-		maskimage Im_MousePointer,255,255,255
+		SetMaskColor(255,255,255)
+		Im_MousePointer		    = CreateImage(1,1,1,MASKEDIMAGE)
+		SetMaskColor(0,0,0)
 		
 
 
@@ -1506,10 +1518,10 @@ Function Menu_DrawBombs(action$,action2$="")
 	
 			
 		'Blue
-		draw_blue = True
-		For x = C_MaxMenuBombs-1 To 0 Step -1	
+		Local draw_blue = True
+		For Local x = C_MaxMenuBombs-1 To 0 Step -1	
 			
-			If draw_blue = True And MenuBomb(x).dist = 3 And MenuBlue.timer +50000 < MilliSecs() Then
+			If draw_blue = True And MenuBomb[x].dist = 3 And MenuBlue.timer +50000 < MilliSecs() Then
 				draw_blue = False
 				
 				If MenuBlue.want_explode
@@ -1522,7 +1534,7 @@ Function Menu_DrawBombs(action$,action2$="")
 				EndIf
 				
 				If MenuBlue.explode
-					DrawImage Im_MenuBombExplode(3),MenuBlue.posx,MenuBlue.posy,MenuBlue.frame
+					DrawImage Im_MenuBombExplode[3],MenuBlue.posx,MenuBlue.posy,MenuBlue.frame
 				Else
 					DrawImage MenuBlue.Image, MenuBlue.posx,MenuBlue.posy,MenuBlue.frame
 				EndIf
@@ -1540,36 +1552,40 @@ Function Menu_DrawBombs(action$,action2$="")
 								
 			EndIf
 		  
-			If MenuBomb(x).explode
-				DrawImage Im_MenuBombExplode(MenuBomb(x).dist-1),MenuBomb(x).posx,MenuBomb(x).posy,MenuBomb(x).frame
+			If MenuBomb[x].explode
+				DrawImage Im_MenuBombExplode[MenuBomb[x].dist-1],MenuBomb[x].posx,MenuBomb[x].posy,MenuBomb[x].frame
 			Else
-			  If action2<>"explodeallupdate" Then DrawImage Im_MenuBomb,MenuBomb(x).posx,MenuBomb(x).posy,MenuBomb(x).frame+(MenuBomb(x).dist-1)*8
+			  If action2<>"explodeallupdate" Then
+				DrawImage Im_MenuBomb,MenuBomb[x].posx,MenuBomb[x].posy,MenuBomb[x].frame+(MenuBomb[x].dist-1)*8
+			  EndIf
 			EndIf
-		  If MenuBomb(x).dist = 7 Then
-				MenuBomb(x).posx = MenuBomb(x).posx + 0.15
+		  If MenuBomb[x].dist = 7 Then
+				MenuBomb[x].posx = MenuBomb[x].posx + 0.15
 			Else
-				MenuBomb(x).posx = MenuBomb(x).posx + 2.0/MenuBomb(x).dist
+				MenuBomb[x].posx = MenuBomb[x].posx + 2.0/MenuBomb[x].dist
 			EndIf
-      If MenuBomb(x).posx > C_ScreenX + 70 Or MenuBomb(x).frame >= 18 Then
-				MenuBomb(x).posx 		= Rand(-40,-100)
-				MenuBomb(x).posy 		= Rand(C_ScreenY)
-		    MenuBomb(x).frame		= Rand(7)
-		    MenuBomb(x).explode = False
+      If MenuBomb[x].posx > C_ScreenX + 70 Or MenuBomb[x].frame >= 18 Then
+				MenuBomb[x].posx 		= Rand(-40,-100)
+				MenuBomb[x].posy 		= Rand(C_ScreenY)
+		    MenuBomb[x].frame		= Rand(7)
+		    MenuBomb[x].explode = False
 			EndIf				
 		Next
 
 		'Red
 		If MenuRedBomb.timer +40000 < MilliSecs()
 			If MenuRedBomb.explode
+				SetScale 2,2
 				DrawImage Im_MenuRedBombExplode,MenuRedBomb.posx,MenuRedBomb.posy,MenuRedBomb.Anim
+				SetScale 1,1
 				MenuRedBomb.speedx=0
 				MenuRedBomb.speedy=0
 			Else
-		  	If action2<>"explodeallupdate" Then DrawImage Im_Items,MenuRedBomb.posx,MenuRedBomb.posy,Anim_Items(MenuRedBomb.anim).Frame
+		  	If action2<>"explodeallupdate" Then DrawImage Im_Items,MenuRedBomb.posx,MenuRedBomb.posy,Anim_Items[MenuRedBomb.anim].Frame
 			EndIf
-			diffx# = xmouse - MenuRedBomb.posx
-			diffy# = ymouse - MenuRedBomb.posy
-			abstand# = Sqr(diffx^2 + diffy^2)
+			Local diffx# = xmouse - MenuRedBomb.posx
+			Local diffy# = ymouse - MenuRedBomb.posy
+			Local abstand# = Sqr(diffx^2 + diffy^2)
 			If abstand < 50 And abstand <>0
 				MenuRedBomb.accx = MenuRedBomb.accx - 0.005*(diffx/abstand*(50-abstand))
 				MenuRedBomb.accy = MenuRedBomb.accy - 0.005*(diffy/abstand*(50-abstand))
@@ -1598,15 +1614,17 @@ Function Menu_DrawBombs(action$,action2$="")
 		
 
     If MouseHitx <> -1 Or action2="explodeall" Then
-			For x = 0 To C_MaxMenuBombs-1
-				If MenuBomb(x).explode = 0
-					If (MouseHitx < MenuBomb(x).posx+15  And MouseHitx > MenuBomb(x).posx-15  And	MouseHity < MenuBomb(x).posy+15  And 	MouseHity > MenuBomb(x).posy-15) Or action2="explodeall" Then
-				  	If ImagesCollide(Im_MenuBomb,MenuBomb(x).posx,MenuBomb(x).posy,MenuBomb(x).frame+(MenuBomb(x).dist-1)*8,Im_MousePointer,MouseHitx,MouseHity,0)  Or action2="explodeall"
-							MenuBomb(x).frame    = 0
-	      			MenuBomb(x).explode  = True
+			For Local x = 0 To C_MaxMenuBombs-1
+				If MenuBomb[x].explode = 0
+					If (MouseHitx < MenuBomb[x].posx+15  And MouseHitx > MenuBomb[x].posx-15  And	MouseHity < MenuBomb[x].posy+15  And 	MouseHity > MenuBomb[x].posy-15) Or action2="explodeall" Then
+				  	If ImagesCollide(Im_MenuBomb,Int(MenuBomb[x].posx),Int(MenuBomb[x].posy),Int(MenuBomb[x].frame+(MenuBomb[x].dist-1)*8),Im_MousePointer,Int(MouseHitx),Int(MouseHity),0)  Or action2="explodeall"
+							MenuBomb[x].frame    = 0
+	      			MenuBomb[x].explode  = True
 							If action2<>"explodeall" Then
-								BombSoundID=PlaySound (BombSound)
-	      				channelvolume BombSoundID,1.0/(MenuBomb(x).dist)
+								BombSoundID=AllocChannel()
+								CueSound(BombSound, BombSoundID)
+			      				SetChannelVolume BombSoundID,1.0/(MenuBomb[x].dist)
+								ResumeChannel(BombSoundID)
 								Exit
 							EndIf
 						EndIf
@@ -1615,7 +1633,7 @@ Function Menu_DrawBombs(action$,action2$="")
 			Next
 			If MenuBlue.explode = 0 And MenuBlue.want_explode = 0
 				If action2<>"explodeall"
-					If ImagesCollide(MenuBlue.Image,MenuBlue.posx,MenuBlue.posy,MenuBlue.frame,Im_MousePointer,MouseHitx,MouseHity,0)  Or action2="explodeall"
+					If ImagesCollide(MenuBlue.Image,Int(MenuBlue.posx),Int(MenuBlue.posy),Int(MenuBlue.frame),Im_MousePointer,Int(MouseHitx),Int(MouseHity),0)  Or action2="explodeall"
       			MenuBlue.want_explode  = True
 						MenuBlue.SoundID=PlaySound (MenuBlue.Sound)
 					EndIf
@@ -1641,9 +1659,9 @@ Function Menu_DrawBombs(action$,action2$="")
 		If bomb_frametimer+60 < MilliSecs()
 			bomb_frametimer = MilliSecs()
 			'Bombs
-			For x = 0 To C_MaxMenuBombs-1
-				MenuBomb(x).frame = MenuBomb(x).frame +1
-				If MenuBomb(x).frame >= 8 And MenuBomb(x).explode = False Then MenuBomb(x).frame = 0
+			For Local x = 0 To C_MaxMenuBombs-1
+				MenuBomb[x].frame = MenuBomb[x].frame +1
+				If MenuBomb[x].frame >= 8 And MenuBomb[x].explode = False Then MenuBomb[x].frame = 0
 			Next
 			'Blue
 			MenuBlue.frame = MenuBlue.frame+1
@@ -1655,24 +1673,26 @@ Function Menu_DrawBombs(action$,action2$="")
 					MenuRedBomb.anim = MenuRedBomb.anim+1
 				EndIf
 			Else
-				MenuRedBomb.anim = Anim_Items(MenuRedBomb.anim).NextItem
+				MenuRedBomb.anim = Anim_Items[MenuRedBomb.anim].NextItem
 			EndIf
 		EndIf
 		
 	ElseIf action="cleanup"
-		freeimage Im_MenuBomb
-		For x = 0 To 7
-			freeimage Im_MenuBombExplode(x)
+		Im_MenuBomb = Null
+		For Local x = 0 To 7
+			Im_MenuBombExplode[x] = Null
 		Next
-		freeimage Im_MenuRedBombExplode
-		freeimage MenuBlue.Image
-		FreeImage Im_MousePointer
-		freesound BombSound
-		freesound BombSoundRed
-		freesound MenuBlue.Sound
-		Delete Each T_MenuBomb
-		Delete Each T_MenuBlue
-		Delete Each T_MenuRedBomb 	
+		Im_MenuRedBombExplode = Null
+		MenuBlue.Image = Null
+		Im_MousePointer = Null
+		BombSound = Null
+		BombSoundRed = Null
+		MenuBlue.Sound = Null
+		For Local x=0 To C_MaxMenuBombs-1
+			MenuBomb[x] = Null
+		Next
+		MenuBlue = Null
+		MenuRedBomb = Null
 	EndIf
 End Function	
 	
@@ -1690,10 +1710,10 @@ Function Shop_Shop()
 	Mouse_Click$=""
 	gSubtract=0
 	
-	Im_Image=LoadImage("gfx\Shop2.png")
-	SetFont Font_24
-	Color 255,255,255
-	SetBuffer BackBuffer()
+	Im_Image=LoadImage("gfx/Shop2.png")
+	SetImageFont Font_24
+	SetColor 255,255,255
+	SetRenderImage(Null)
 
 	Menu_CreateFrame(650,20,710,80,"START","")
 
@@ -1720,47 +1740,47 @@ Function Shop_Shop()
 	Menu_CreateFrame(740,520,780,570,"PLAYER9","")
 
 	
-	Font=LoadFont("Comic Sans MS",15,False)
-	SetFont Font
-	
+	Local Font:TImageFont=LoadImageFont("font/ComicRelief-Regular.ttf",11,SMOOTHFONT)
+	SetImageFont Font
+
 
   
 	FlushKeys
-	While (Mouse_Click$<>"START" Or (gSubtract>0)) And (Not KeyHit(1))
+	While (Mouse_Click$<>"START" Or (gSubtract>0)) And (Not KeyHit(KEY_ESCAPE))
 
-  	Color 255,255,255
+  	SetColor 255,255,255
 		DrawBlock Im_Image,0,0
     'update_fire()
     
 		Menu_DrawFrames()
 		
-		For z=0 To MaxPlayer-1
+		For Local z=0 To MaxPlayer-1
 			If z+1<>Player.Nr Then
-				For P.T_Player=EachIn T_Player
+				For Local P:T_Player=EachIn PlayerCollection
 					If P.Nr=Z+1 Then 
-						DrawImage Im_Player(P.Image).Image,40+(z*90),540,0
-						Text 40+(z*90),567,P.Name$,True
-						Text 40+(z*90),582,P.Coins,True
+						DrawImage Im_Player[P.Image].Image,40+(z*90),540,0
+						DrawText P.Name$,40+(z*90)-TextWidth(P.Name$)/2,567
+						DrawText P.Coins,40+(z*90)-TextWidth(P.Coins)/2,582
 						Exit
 					EndIf
 				Next
 			EndIf
 		Next
 
-		fy#=0								' Draw Coins !
-		fH#=0
+		Local fy#=0								' Draw Coins !
+		Local fH#=0
 		While Player.Coins>fY
 			fH#=fH+1
 			fy#=(fH / 2)*(fH+1)
 		Wend
-		Z=fH'3
+		Local Z=fH'3
 
 		fY#=0
 		fH#=0
-		q=Player.Coins
+		Local q=Player.Coins
 		While fH<=Z
-			F=Z-fH
-			For x=1 To F
+			Local F=Z-fH
+			For Local x=1 To F
 				If q>0 Then 
 					DrawImage Im_Items,383-(F*(C_ItemX/2))+(x*C_ItemX),460-(fH*C_ItemY),98
 					q=q-1
@@ -1771,8 +1791,8 @@ Function Shop_Shop()
 		Wend
 
 		
-		DrawImage Im_Player(Player.Image).Image,400,100,0
-		Text 400,50,Player.Name$,True
+		DrawImage Im_Player[Player.Image].Image,400,100,0
+		DrawText Player.Name$,400-TextWidth(Player.Name$)/2,50
 					
 		Shop_HandleCursor()
 
@@ -1795,7 +1815,7 @@ Function Shop_Shop()
 			'Sleep(300)
 		EndIf
 		
-'		If KeyDown(1) Then 
+'		If KeyDown(KEY_ESCAPE) Then 
 '			Mouse_Click$="START"
 '			If Net_Type<>0 Then	SendNetMsg(99,"START",Net_MyNetID)
 '		EndIf
@@ -1808,11 +1828,11 @@ Function Shop_Shop()
 	
 
 	
-	Delete Each T_Frame					' remove frames
+	FrameCollection.Clear()					' remove frames
 
-	FreeImage Im_Image
-	FreeFont Font
-  
+	Im_Image = Null
+	Font = Null
+
 End Function
 
 '------------------------------------------------------------------------------------------ Shop
@@ -1820,18 +1840,18 @@ Function Shop_Joiner()
 
 	SetStatus(C___SHOP)
 	If Wheel_On=False
-  	Playsong("music\other\spring_jump.mp3")
+  	Playsong("music/other/spring_jump.ogg")
 	EndIf
 	
 	Mouse_Click$=""
 
-	Im_Image=LoadImage("gfx\Shop2.png")
-	SetFont Font_24
-	Color 255,255,255
-	SetBuffer BackBuffer()
+	Im_Image=LoadImage("gfx/Shop2.png")
+	SetImageFont Font_24
+	SetColor 255,255,255
+	SetRenderImage(Null)
 
-	Font=LoadFont("Comic Sans MS",15,False)
-	SetFont Font
+	Local Font:TImageFont=LoadImageFont("font/ComicRelief-Regular.ttf",11,SMOOTHFONT)
+	SetImageFont Font
 
 	While (GameStatus=C___SHOP)
 
@@ -1840,43 +1860,43 @@ Function Shop_Joiner()
 		Menu_DrawFrames()
 
 		Player=Null
-		For Player=EachIn T_Player
+		For Player=EachIn PlayerCollection
 			If Player.Nr=ShopPlayer Then Exit
 		Next
 
 		If Player<>Null Then
 
-			Color 255,255,255
-			DrawImage Im_Player(Player.Image).Image,400,50,0
-			Text 400,90,Player.Name$,True
+			SetColor 255,255,255
+			DrawImage Im_Player[Player.Image].Image,400,50,0
+			DrawText Player.Name$,400-TextWidth(Player.Name$)/2,90
 
-			For z=0 To MaxPlayer-1
+			For Local z=0 To MaxPlayer-1
 				If z+1<>Player.Nr Then
-					For P.T_Player=EachIn T_Player
+					For Local P:T_Player=EachIn PlayerCollection
 						If P.Nr=Z+1 Then 
-							DrawImage Im_Player(P.Image).Image,40+(z*90),540,0
-							Text 40+(z*90),567,P.Name$,True
-							Text 40+(z*90),582,P.Coins,True
+							DrawImage Im_Player[P.Image].Image,40+(z*90),540,0
+							DrawText P.Name$,40+(z*90)-TextWidth(P.Name$)/2,567
+							DrawText P.Coins,40+(z*90)-TextWidth(P.Coins)/2,582
 							Exit
 						EndIf
 					Next
 				EndIf
 			Next
 
-			fy#=0								' Draw Coins !
-			fH#=0
+			Local fy#=0								' Draw Coins !
+			Local fH#=0
 			While Player.Coins>fY
-				fH#=fH+1
-				fy#=(fH / 2)*(fH+1)
+				Local fH#=fH+1
+				Local fy#=(fH / 2)*(fH+1)
 			Wend
-			Z=fH'3
+			Local Z=fH'3
 	
 			fY#=0
 			fH#=0
-			q=Player.Coins
+			Local q=Player.Coins
 			While fH<=Z
-				F=Z-fH
-				For x=1 To F
+				Local F=Z-fH
+				For Local x=1 To F
 					If q>0 Then 
 						DrawImage Im_Items,383-(F*(C_ItemX/2))+(x*C_ItemX),460-(fH*C_ItemY),98
 						q=q-1
@@ -1901,10 +1921,10 @@ Function Shop_Joiner()
 
 	Playsong("")	
 	
-	Delete Each T_Frame					' remove frames
+	FrameCollection.Clear()					' remove frames
 
-	FreeImage Im_Image
-	FreeFont Font
+	Im_Image = Null
+	Font = Null
 
 	ShopPlayer=0
 
@@ -1917,11 +1937,11 @@ Function Shop_HandleCursor()
 	If gSubtract<>0 Then Return
 	
 	If Net_Type<>1 Then				' Host ?
-		If (Player.Keys And 1) Then 
+		If (Player.Keys & (1 Shl 0)) Then 
 			Player.y = Player.y - Player.yy
 			If Player.yy<10 Then Player.yy=Player.yy + 1
 		Else
-			If (Player.Keys And 4) Then 
+			If (Player.Keys & (1 Shl 2)) Then 
 				Player.y = Player.y + Player.yy
 				If Player.yy<10 Then Player.yy=Player.yy + 1
 			Else
@@ -1929,11 +1949,11 @@ Function Shop_HandleCursor()
 			EndIf
 		EndIf
 
-		If (Player.Keys And 2) Then 
+		If (Player.Keys & (1 Shl 1)) Then 
 			Player.x = Player.x + Player.xx
 			If Player.xx<10 Then Player.xx=Player.xx + 1
 		Else
-			If (Player.Keys And 8) Then 
+			If (Player.Keys & (1 Shl 3)) Then 
 				Player.x = Player.x - Player.xx
 				If Player.xx<10 Then Player.xx=Player.xx + 1
 			Else
@@ -1947,25 +1967,25 @@ Function Shop_HandleCursor()
 		If Player.y<0 Then Player.Y=0
 
 
-		x=Player.X
-		y=Player.Y
-		B=Player.Keys And 16
+		Local x=Player.X
+		Local y=Player.Y
+		Local B=Player.Keys & (1 Shl 4)
 	
 		If Mouse_Click$<>"" Then
 			If Left$(Mouse_Click$,1)<>" " Then Mouse_Click$=""
 		EndIf
 	
 		If B Then
-			For Frame = EachIn T_Frame
+			For Frame = EachIn FrameCollection
 				If (x>=Frame.x1) And (x<=Frame.x2) And (y>=Frame.y1) And (y<=Frame.y2) Then Mouse_Click$=Frame.Name$
 			Next
 		EndIf
 
-		Color 255,255,255
+		SetColor 255,255,255
 		DrawImage Im_Mouse,x,y
-		Color 100,100,100
-		Line 0,y,800,y
-		Line x,0,x,600
+		SetColor 100,100,100
+		DrawLine 0,y,800,y
+		DrawLine x,0,x,600
 
 		If Mouse_Click$<>"" Then Mouse_Click$=" "+Trim$(Mouse_Click$)
 		If (B=0) And (Mouse_Click$<>"") Then
@@ -2066,9 +2086,9 @@ Function Shop_HandleCursor()
 			Default
 				If Player.Coins>0 Then 
 					If Left$(Mouse_Click$,6)="PLAYER" Then	' Trade Coins
-						z%=Int(Right$(Mouse_Click$,1))
+						Local z%=Int(Right$(Mouse_Click$,1))
 						If z<>Player.Nr Then
-							For P.T_Player=EachIn T_Player
+							For Local P:T_Player=EachIn PlayerCollection
 								If P.Nr=z Then
 									P.Coins=P.Coins+1
 									Player.Coins=Player.Coins-1
@@ -2085,14 +2105,14 @@ Function Shop_HandleCursor()
 	EndIf
 
 	If Net_Type=1 Then						' JOINER
-		x=Player.X
-		y=Player.Y
-		B=Player.Keys And 16
-		Color 255,255,255
+		Local x=Player.X
+		Local y=Player.Y
+		Local B=Player.Keys & (1 Shl 4)
+		SetColor 255,255,255
 		DrawImage Im_Mouse,x,y
-		Color 100,100,100
-		Line 0,y,800,y
-		Line x,0,x,600
+		SetColor 100,100,100
+		DrawLine 0,y,800,y
+		DrawLine x,0,x,600
 	EndIf
 	
 End Function
@@ -2111,7 +2131,7 @@ Function Shop_HandleIO()
 		If Player.NetID=Net_MyNetID Then 			' Local PLAYER ?
 			Player.Keys=GetDevice("SHOP")			' get Input
 			If Net_Type=1 Then 						' JOINER
-				dat$=LSet$(Player.Nr,2)				' build NetString
+				Local dat$=LSet$(Player.Nr,2)				' build NetString
 				dat$=dat$+LSet$(Player.Keys,3)
 				SendNetMsg(50,Dat$,Net_MyNetID,Net_HostID,False) ' Send Keycodes To HOST
 			EndIf
@@ -2132,7 +2152,7 @@ End Function
 
 '----------------------------------------------------------------------------------- Menu_Create
 Function Menu_Create(menu$)
-
+	Local x
 	If Net_Type = 1
 		x=1
 	Else

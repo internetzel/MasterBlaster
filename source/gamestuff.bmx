@@ -7,9 +7,9 @@
 
 
 '------------------------------------------------------------------------------------- SetStatus
-Function WaitTimer(vTimer)
+Function WaitTimer(vTimer:Object)
 		Repeat
-		Until (WaitEvent()=$4001) And (EventSource()=vTimer)
+		Until (WaitEvent()=EVENT_TIMERTICK) And (EventSource()=vTimer)
 End Function
 
 '------------------------------------------------------------------------------------- SetStatus
@@ -21,15 +21,15 @@ End Function
 
 '------------------------------------------------------------------------------------ Screenshot
 Function Screenshot()
-If KeyDown(59) Then							'F1 SCREENSHOT
-	Image=CreateImage(800,600,1,1)
+If KeyDown(KEY_F1) Then							'F1 SCREENSHOT
+	Local Image:TImage=CreateImage(800,600,1,1)
 	GrabImage Image,0,0
-	x=0
+	Local x=0
 	Repeat
 		x=x+1
-	Until FileType("C:\"+"CAP"+X+".bmp")=0
-	SaveImage (Image,"C:\"+"CAP"+X+".bmp")
-	FreeImage Image
+	Until FileType("C:/"+"CAP"+X+".bmp")=0
+	'SaveImage (Image,"C:/"+"CAP"+X+".bmp")
+	Image = Null
 	Print "SAVING......."
 	Sleep(300)
 EndIf
@@ -60,7 +60,7 @@ Function NET_SendStatus(ID)
 
 	End Select
 
-	dat$=LSet(GameStatus,2)+LSet(gSpecialRound,2)
+	Local dat$=LSet(GameStatus,2)+LSet(gSpecialRound,2)
 	SendNetMsg(2,Dat$,Net_MyNetID,ID,True)			' Send Status
 
 End Function
@@ -71,10 +71,10 @@ Function HandleInput()
 
 	If Net_Type<>1 Then
 	
-		i = 0
-		For Player = EachIn T_Player
-			x = GetDevice("")
-			i = i Or (x And 32)
+		Local i = 0
+		For Player = EachIn PlayerCollection
+			Local x = GetDevice("")
+			i = i | (x & (1 Shl 5))
 		Next
 		
 		Select Paused										' Pause key ?
@@ -86,14 +86,14 @@ Function HandleInput()
 	EndIf
 	
 	'Music Volume
-	If KeyDown(53) And KeyDown(27) = 0 And mv_oldtime + 100 < MilliSecs() Then
+	If KeyDown(KEY_SLASH) And KeyDown(KEY_CLOSEBRACKET) = 0 And mv_oldtime + 100 < MilliSecs() Then
 		mv_oldtime = MilliSecs()
 		musicvolume_changed = True
 	 	musicvolume = musicvolume-0.05
 	 	If musicvolume < 0 Then musicvolume = 0
 	EndIf
 	
-	If KeyDown(27) And KeyDown(53) = 0 And mv_oldtime + 100 < MilliSecs() Then
+	If KeyDown(KEY_CLOSEBRACKET) And KeyDown(KEY_SLASH) = 0 And mv_oldtime + 100 < MilliSecs() Then
 		mv_oldtime = MilliSecs()
 		musicvolume_changed = True
 	 	musicvolume = musicvolume+0.05
@@ -109,21 +109,21 @@ Function HandleInput()
 '	IOTimer=0
 
 
-	dat$=""
-	For Player = EachIn T_Player
+	Local dat$=""
+	For Player = EachIn PlayerCollection
 		If Player.NetID=Net_MyNetID Then 					' Local PLAYER ?
 			If (Player.StopTimer<>0) Then
-				Player.Keys=(Player.Keys And 16)			' Stoped ? Remember Button !
+				Player.Keys=(Player.Keys & (1 Shl 4))			' Stoped ? Remember Button !
 			Else
-				If ((Player.c And Is_Ice)=0) Then
+				If ((Player.c & Is_Ice)=0) Then
 					If Player.Disease=1 Then				' Inverted ?
-						y=0
-						x=GetDevice("")						' get Input
-						If (x And 1) Then y=(y Or 4)
-						If (x And 2) Then y=(y Or 8)
-						If (x And 4) Then y=(y Or 1)
-						If (x And 8) Then y=(y Or 2)
-						If (x And 16) Then y=(y Or 16)
+						Local y=0
+						Local x=GetDevice("")						' get Input
+						If (x & (1 Shl 0)) Then y=(y | (1 Shl 2))
+						If (x & (1 Shl 1)) Then y=(y | (1 Shl 3))
+						If (x & (1 Shl 2)) Then y=(y | (1 Shl 0))
+						If (x & (1 Shl 3)) Then y=(y | (1 Shl 1))
+						If (x & (1 Shl 4)) Then y=(y | (1 Shl 4))
 						Player.Keys=y
 					Else
 						Player.Keys=GetDevice("")			' get Input
@@ -162,25 +162,25 @@ End Function
 
 '------------------------------------------------------------------------------------- GetDevice
 Function GetDevice(Mode$)
-	
+	Local Keys
 	
 	If Player.InputDev = 0 Then 'KEYBOARD
 	
 		
 		Keys = 0
-		Keys = Keys Or ( (KeyDown(Player.DevCodeUp1)    Or KeyDown(Player.DevCodeUp2)    Or KeyDown(Player.DevCodeUp3)    Or KeyDown(Player.DevCodeUp4))    * 1) 'up
-		Keys = Keys Or ( (KeyDown(Player.DevCodeRight1) Or KeyDown(Player.DevCodeRight2) Or KeyDown(Player.DevCodeRight3) Or KeyDown(Player.DevCodeRight4)) * 2)
-		Keys = Keys Or ( (KeyDown(Player.DevCodeDown1)  Or KeyDown(Player.DevCodeDown2)  Or KeyDown(Player.DevCodeDown3)  Or KeyDown(Player.DevCodeDown4))  * 4)
-		Keys = Keys Or ( (KeyDown(Player.DevCodeLeft1)  Or KeyDown(Player.DevCodeLeft2)  Or KeyDown(Player.DevCodeLeft3)  Or KeyDown(Player.DevCodeLeft4))  * 8)
-		Keys = Keys Or ( (KeyDown(Player.DevCodeBomb1)  Or KeyDown(Player.DevCodeBomb2)  Or KeyDown(Player.DevCodeBomb3)  Or KeyDown(Player.DevCodeBomb4))  * 16)
-		Keys = Keys Or ( (KeyDown(Player.DevCodePause1)  Or KeyDown(Player.DevCodePause2)  Or KeyDown(Player.DevCodePause3)  Or KeyDown(Player.DevCodePause4))  * 32)
+		Keys = Keys | ( (KeyDown(Player.DevCodeUp1)    | KeyDown(Player.DevCodeUp2)    | KeyDown(Player.DevCodeUp3)    | KeyDown(Player.DevCodeUp4))    Shl 0) 'up
+		Keys = Keys | ( (KeyDown(Player.DevCodeRight1) | KeyDown(Player.DevCodeRight2) | KeyDown(Player.DevCodeRight3) | KeyDown(Player.DevCodeRight4)) Shl 1)
+		Keys = Keys | ( (KeyDown(Player.DevCodeDown1)  | KeyDown(Player.DevCodeDown2)  | KeyDown(Player.DevCodeDown3)  | KeyDown(Player.DevCodeDown4))  Shl 2)
+		Keys = Keys | ( (KeyDown(Player.DevCodeLeft1)  | KeyDown(Player.DevCodeLeft2)  | KeyDown(Player.DevCodeLeft3)  | KeyDown(Player.DevCodeLeft4))  Shl 3)
+		Keys = Keys | ( (KeyDown(Player.DevCodeBomb1)  | KeyDown(Player.DevCodeBomb2)  | KeyDown(Player.DevCodeBomb3)  | KeyDown(Player.DevCodeBomb4))  Shl 4)
+		Keys = Keys | ( (KeyDown(Player.DevCodePause1) | KeyDown(Player.DevCodePause2) | KeyDown(Player.DevCodePause3) | KeyDown(Player.DevCodePause4)) Shl 5)
 
 	Else 		 										'JOYSTICK
 	
-  	joy_number = Player.InputDev-1
+  	Local joy_number = Player.InputDev-1
   	
   	
-		x = 0
+		Local x = 0
 		If (JoyGet(joy_number,Player.DevCodeLeft1) +JoyGet(joy_number,Player.DevCodeLeft2) +JoyGet(joy_number,Player.DevCodeLeft3) +JoyGet(joy_number,Player.DevCodeLeft4)) < 0
   		x = -1
   	EndIf
@@ -188,7 +188,7 @@ Function GetDevice(Mode$)
       x = x+1
     EndIf
     
-		y = 0
+		Local y = 0
 		If (JoyGet(joy_number,Player.DevCodeUp1)   +JoyGet(joy_number,Player.DevCodeUp2)   +JoyGet(joy_number,Player.DevCodeUp3)   +JoyGet(joy_number,Player.DevCodeUp4))   < 0
   		y = -1
   	EndIf
@@ -197,17 +197,17 @@ Function GetDevice(Mode$)
       y = y+1
 		EndIf
    		
-		B1 = JoyGet(joy_number,Player.DevCodeBomb1) Or JoyGet(joy_number,Player.DevCodeBomb2) Or JoyGet(joy_number,Player.DevCodeBomb3) Or JoyGet(joy_number,Player.DevCodeBomb4)
+		Local B1 = JoyGet(joy_number,Player.DevCodeBomb1) Or JoyGet(joy_number,Player.DevCodeBomb2) Or JoyGet(joy_number,Player.DevCodeBomb3) Or JoyGet(joy_number,Player.DevCodeBomb4)
 		
-		B2 = JoyGet(joy_number,Player.DevCodePause1) Or JoyGet(joy_number,Player.DevCodePause2) Or JoyGet(joy_number,Player.DevCodePause3) Or JoyGet(joy_number,Player.DevCodePause4)
+		Local B2 = JoyGet(joy_number,Player.DevCodePause1) Or JoyGet(joy_number,Player.DevCodePause2) Or JoyGet(joy_number,Player.DevCodePause3) Or JoyGet(joy_number,Player.DevCodePause4)
 
 		Keys = 0
-		Keys = Keys Or ((y=-1) * 1)
-		Keys = Keys Or ((x=1) * 2)
-		Keys = Keys Or ((y=1) * 4)
-		Keys = Keys Or ((x=-1) * 8)
-		Keys = Keys Or (B1 * 16)
-		Keys = Keys Or (B2 * 32)
+		Keys = Keys | ((y=-1) Shl 0)
+		Keys = Keys | ((x=1) Shl 1)
+		Keys = Keys | ((y=1) Shl 2)
+		Keys = Keys | ((x=-1) Shl 3)
+		Keys = Keys | (B1 Shl 4)
+		Keys = Keys | (B2 Shl 5)
 		
 	EndIf
 
@@ -219,7 +219,7 @@ End Function
 
 Function JoyGet(joy_number,devcode)
 
-	i=0
+	Local i=0
 	If devcode < 20
 		Select devcode
 		Case 1
@@ -272,7 +272,7 @@ End Function
 
 '------------------------------------------------------------------------------------------Sleep
 Function Sleep(msec)
-	xx=MilliSecs()
+	Local xx=MilliSecs()
 	While MilliSecs()<xx+msec
 		If ((MilliSecs()-xx) Mod 50)=0 Then NET_Listen()
 	Wend
@@ -292,45 +292,45 @@ Function NET_Listen()
 	EndIf
 
 
-	Counter=0
+	Local Counter=0
 	While (RecvNetMsg()) And (Counter<15)
 		Counter=Counter+1
-		ID=NetMsgFrom()
-		Dat$=NetMsgData$()
+		Local ID=NetMsgFrom()
+		Local Dat$=NetMsgData$()
 		Select NetMsgType()
 
 		Case 1										' Set Sender To HOST
-			TempComp.T_NetComp=Menu_FindComp(ID)
+			Local TempComp:T_NetComp=Menu_FindComp(ID)
 			If TempComp<>Null
 				TempComp.isHost=True
 				Net_HostID=TempComp.NetID
 			EndIf
 			While dat$<>""
-				X=Int(Left(dat$,10))
-				TempComp.T_NetComp=Menu_FindComp(X)
+				Local X=Int(Left(dat$,10))
+				TempComp:T_NetComp=Menu_FindComp(X)
 				If TempComp<>Null Then
 					TempComp.Name$=Trim$(Mid$(dat$,11,10))
 				EndIf
-				If x=NetMyNetID Then Net_MyName$=Trim$(Mid$(dat$,11,10))
+				If x=Net_MyNetID Then Net_MyName$=Trim$(Mid$(dat$,11,10))
 				dat$=Mid$(dat$,21)
 			Wend
 			
 
 		Case 2										' Got Hoststatus
-			HisStatus=Left$(Dat$,2)
-			gSpecialRound=Right$(Dat$,2)'!!!
+			Local HisStatus=Int(Left$(Dat$,2))
+			gSpecialRound=Int(Right$(Dat$,2))'!
 			If HisStatus<>GameStatus Then			' wrong condition ??
 
 				Select HisStatus					' change Status...
 				Case C___GAME
-					P.T_Player=First T_Player		' If Players are up
+					Local P:T_Player=T_Player(PlayerCollection.First())		' If Players are up
 					If P<>Null Then GameStatus=HisStatus
 					
 				Case C___SHOP
 					If ShopPlayer<>0 Then GameStatus=HisStatus
 
 				Case C___KILLS						' If Kills are up
-					If Kills(0,0)=1 Then GameStatus=HisStatus
+					If Kills[0,0]=1 Then GameStatus=HisStatus
 
 				Default
 					GameStatus=HisStatus
@@ -340,7 +340,7 @@ Function NET_Listen()
 			
 
 		Case 3										' Got a Joinerstatus
-			HisStatus=Left$(Dat$,1)
+			Local HisStatus=Int(Left$(Dat$,1))
 '			HisPlayer=Mid$(dat$,2,1)
 			If HisStatus<>GameStatus Then			' wrong condition ??
 				NET_SendStatus(ID)
@@ -352,24 +352,24 @@ Function NET_Listen()
 			
 
 		Case 10										' Add Player
-			TempComp=Menu_FindComp(Left$(dat$,10))	'NetMsgFrom() )
+			Local TempComp:T_NetComp=Menu_FindComp(Int(Left$(dat$,10)))	'NetMsgFrom() )
 			TempComp.Name$=Trim$(Mid$(dat$,11,10))
 			dat$=Mid$(dat$,21)
-			a$=Trim$(Mid$(dat$,43,30))
-			x=0
-			For y=0 To MaxPlayerImage
-				If Upper$(Im_Player(y).file$)=Upper$(a$) Then x=y
+			Local a$=Trim$(Mid$(dat$,43,30))
+			Local x=0
+			For Local y=0 To MaxPlayerImage
+				If Upper$(Im_Player[y].file$)=Upper$(a$) Then x=y
 			Next
-			Menu_AddPlayer(Left$(Dat$,40),TempComp.Name$,TempComp.NetID,Mid$(Dat$,41,1),x,Mid$(Dat$,42,1))
+			Menu_AddPlayer(Left$(Dat$,40),TempComp.Name$,TempComp.NetID,Int(Mid$(Dat$,41,1)),x,Int(Mid$(Dat$,42,1)))
 
 
 		Case 11										' Kill Player
-			TempComp=Menu_FindComp(Left$(dat$,10))'NetMsgFrom() )
-			Temp=Trim$(Mid$(dat$,11,10))
+			Local TempComp:T_NetComp=Menu_FindComp(Int(Left$(dat$,10)))'NetMsgFrom() )
+			Local Temp$=Trim$(Mid$(dat$,11,10))
 			dat$=Trim$(Mid$(dat$,21))
-			For Net_Player= EachIn T_NetPlayer
+			For Local Net_Player:T_NetPlayer=EachIn Net_PlayerCollection
 				If (Net_Player.Name$=dat$) Then
-					Delete Net_Player
+					Net_PlayerCollection.Remove(Net_Player,False,False)
 					MaxPlayer=MaxPlayer-1
 					Exit
 				EndIf
@@ -377,9 +377,9 @@ Function NET_Listen()
 
 		Case 31								' Shopdata
 '			If (GameStatus=C___SHOP) Then	' only in shop
-				If ShopPlayer<>Dat$ Then
+				If ShopPlayer<>Int(Dat$) Then
 'DebugLog Shopplayer+"->"+dat$
-					ShopPlayer=Dat$
+					ShopPlayer=Int(Dat$)
 				EndIf
 				
 '			EndIf
@@ -404,20 +404,20 @@ Function NET_Listen()
 '			EndIf
 
 		Case 40								' GAMEDATA
-			RandomSeed			=Left(dat$,10)
-			Game_Mode		=Mid$(dat$,11,1)
-			WinsNeeded		=Mid$(dat$,12,2)
-			Shop_On			=Mid$(Dat$,14,1)
-			Menu_Shrinking_On	=Mid$(Dat$,15,1)
-			Wheel_On		=Mid$(Dat$,16,1)
-			B_Time			=Mid$(Dat$,17,2)
-			Menu_Alarm_On			=Mid$(Dat$,19,1)
-			Video_On			=Mid$(Dat$,20,1)
-			Level			=Mid$(Dat$,21,1)
-			Special_On		=Mid$(Dat$,22,1)
+			RandomSeed			=Int(Left(dat$,10))
+			Game_Mode		=Int(Mid$(dat$,11,1))
+			WinsNeeded		=Int(Mid$(dat$,12,2))
+			Shop_On			=Int(Mid$(Dat$,14,1))
+			Menu_Shrinking_On	=Int(Mid$(Dat$,15,1))
+			Wheel_On		=Int(Mid$(Dat$,16,1))
+			B_Time			=Int(Mid$(Dat$,17,2))
+			Menu_Alarm_On			=Int(Mid$(Dat$,19,1))
+			Video_On			=Int(Mid$(Dat$,20,1))
+			Level			=Int(Mid$(Dat$,21,1))
+			Special_On		=Int(Mid$(Dat$,22,1))
 
-			For x=0 To 20
-				MaxItems(x)=Mid$(dat$,23+2*x,2)
+			For Local x=0 To 20
+				MaxItems[x]=Int(Mid$(dat$,23+2*x,2))
 			Next
 
 
@@ -427,9 +427,9 @@ Function NET_Listen()
 '			mouseclick_host =Mid$(dat$,7,1)
 			
 		Case 44
-			For x=0 To 10							' Killermatrix
-				For y=0 To 10
-					Kills[x,y]=Mid$(Dat$,1+(x*22)+(y*2),2)
+			For Local x=0 To 10							' Killermatrix
+				For Local y=0 To 10
+					Kills[x,y]=Int(Mid$(Dat$,1+(x*22)+(y*2),2))
 				Next
 			Next
 
@@ -437,11 +437,11 @@ Function NET_Listen()
 		Case 50 									' Movement received
 			If (GameStatus=C___SHOP) Or (GameStatus=C___GAME) Then ' only in game/shop
 				While dat$<>""
-					who=Mid$(dat$,1,2)
-					keys=Mid$(dat$,3,3)
+					Local who=Int(Mid$(dat$,1,2))
+					Local keys=Int(Mid$(dat$,3,3))
 					dat$=Mid$(dat$,6)
-					Ok=False
-					For P.T_Player=EachIn T_Player	' find Player
+					Local Ok=False
+					For Local P:T_Player=EachIn PlayerCollection	' find Player
 						If who=P.Nr Then
 							P.Keys=Keys
 							Ok=True
@@ -456,30 +456,31 @@ Function NET_Listen()
 
 		Case 51	
 								' Map received
-			For y=0 To Levely
-				For x=0 To LevelX
-					Map(x,y).Ground	=Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)  ,3)
-					Map(x,y).Surface=Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)+3,3)
-					Map(x,y).PUp	=Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)+6,3)
+			For Local y=0 To Levely
+				For Local x=0 To LevelX
+					Map[x,y].Ground	=Int(Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)  ,3))
+					Map[x,y].Surface=Int(Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)+3,3))
+					Map[x,y].PUp	=Int(Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)+6,3))
 				Next
 			Next
 			gGotMap=True
 
 
 		Case 52										' Items received
-			Delete Each T_Item						' remove all Items
+			ItemCollection.Clear()					' remove all Items
 			If (GameStatus=C___GAME) Then			' Only in game
 				While dat$<>""
-					While Item(ItemCounter)<>Null
+					While Item[ItemCounter]<>Null
 						ItemCounter=ItemCounter + 1
 						If ItemCounter>C_MaxItems Then ItemCounter=1
 						If (ItemCounter=Check) Then	RuntimeError "NETWORK ERROR"+Chr(13)+"Item stack overflow !"
 					Wend
-					Item(ItemCounter)=New T_Item
-					Item(ItemCounter).Anim=Mid$(dat$,7,3)
-					Item(ItemCounter).x=Mid$(dat$,1,3)
-					Item(ItemCounter).y=Mid$(Dat$,4,3)
-					Item(ItemCounter).Nr=ItemCounter
+					Item[ItemCounter]=New T_Item
+					Item[ItemCounter].Anim=Int(Mid$(dat$,7,3))
+					Item[ItemCounter].x=Int(Mid$(dat$,1,3))
+					Item[ItemCounter].y=Int(Mid$(Dat$,4,3))
+					Item[ItemCounter].Nr=ItemCounter
+					ItemCollection.AddLast(Item[ItemCounter])
 					ItemCounter=ItemCounter + 1
 					If ItemCounter>C_MaxItems Then ItemCounter=1
 					dat=Mid$(dat$,10)
@@ -489,26 +490,26 @@ Function NET_Listen()
 
 		Case 53										' Player received
 			While dat$<>""
-				who=Mid$(dat$,1,1)
-				Ok=False
-				For P.T_Player=EachIn T_Player		' find Player
+				Local who=Int(Mid$(dat$,1,1))
+				Local Ok=False
+				For Local P:T_Player=EachIn PlayerCollection		' find Player
 					If who=P.Nr Then
-						P.Score=Mid$(dat$,2,4)
-						P.x=Mid$(dat$,6,3)
-						P.y=Mid$(dat$,9,3)
-						P.Dies=Mid$(dat$,12,3)
-						P.Disease=Mid$(dat$,15,1)
-						P.DiseaseTimer=Mid$(dat$,16,5)
-						P.StopTimer=Mid$(dat$,21,3)
-						P.Coins=Mid$(dat$,24,2)
-						P.Anim=Mid$(dat$,26,3)
-						P.AnimTimer=Mid$(dat$,29,3)
-						P.YinYang=Mid$(dat$,32,1)
-						P.YinYangFrame=Mid$(dat$,33,3)
-						P.YinYangAnimTimer=Mid$(dat$,36,3)
-						P.Ghost=Mid$(dat$,39,1)
-						P.GhostFrame=Mid$(dat$,40,3)
-						P.wins=Mid$(dat$,43,2)
+						P.Score=Int(Mid$(dat$,2,4))
+						P.x=Int(Mid$(dat$,6,3))
+						P.y=Int(Mid$(dat$,9,3))
+						P.Dies=Int(Mid$(dat$,12,3))
+						P.Disease=Int(Mid$(dat$,15,1))
+						P.DiseaseTimer=Int(Mid$(dat$,16,5))
+						P.StopTimer=Int(Mid$(dat$,21,3))
+						P.Coins=Int(Mid$(dat$,24,2))
+						P.Anim=Int(Mid$(dat$,26,3))
+						P.AnimTimer=Int(Mid$(dat$,29,3))
+						P.YinYang=Int(Mid$(dat$,32,1))
+						P.YinYangFrame=Int(Mid$(dat$,33,3))
+						P.YinYangAnimTimer=Int(Mid$(dat$,36,3))
+						P.Ghost=Int(Mid$(dat$,39,1))
+						P.GhostFrame=Int(Mid$(dat$,40,3))
+						P.wins=Int(Mid$(dat$,43,2))
 						Exit
 					EndIf
 				Next
@@ -518,21 +519,21 @@ Function NET_Listen()
 				
 	
 		Case 54										' Time received
-			Darkness =Mid$(Dat$,1,1)
-			Paused	 =Mid$(Dat$,2,1)
-			Roundtime=Mid$(Dat$,3)
+			Darkness =Int(Mid$(Dat$,1,1))
+			Paused	 =Int(Mid$(Dat$,2,1))
+			Roundtime=Int(Mid$(Dat$,3,5))
 			
 		Case 55										' Wave received
-			x =	Dat$
+			Local x =	Int(Dat$)
 			If (GameStatus = C___GAME Or GameStatus = C___SHOP) Then PlayWav(x,0,0)
 
 
 		Case 56										' values For wheel of fortune
-			Brake		 			=Mid$(Dat$,1,3)
-			Wheel_Value	 	=Mid$(Dat$,4,2)
+			Brake		 			=Int(Mid$(Dat$,1,3))
+			Wheel_Value	 	=Int(Mid$(Dat$,4,2))
 					
 		Case 98										' Chat-message
-			TempComp.T_NetComp=Menu_FindComp(ID)
+			Local TempComp:T_NetComp=Menu_FindComp(ID)
 			If TempComp<>Null
 				Menu_InfoText(TempComP.Name$+": "+Dat$ )
 			EndIf
@@ -543,49 +544,52 @@ Function NET_Listen()
 
 
 		Case 100									' New Computer joined
+			Local name$
 			If (Net_Type=2) Then 					' If HOST -> Get a free name...
-				vX = 0
+				Local vX = 0
+				Local vOk
 				Repeat
 					vX = vX + 1
 					vOk = True
 					name$="Comp "+vX
-					For TestComp.T_NetComp = EachIn T_NetComp
+					For Local TestComp:T_NetComp = EachIn Net_CompCollection
 						If TestComP.Name$=name$ Then vOk = False
 					Next
 				Until (vOk)
 					
-				For Net_Player=EachIn T_NetPlayer		' Send all Player To New computer
+				For Net_Player=EachIn Net_PlayerCollection		' Send all Player To New computer
 					dat$=LSet(Net_Player.CompID,10)
 					dat$=dat$+LSet(Net_Player.CompName$,10)
 					dat$=dat$+LSet(Net_Player.Name$,40)
 					dat$=dat$+LSet(Net_Player.Team,1)
 					dat$=dat$+LSet(Net_Player.Device,1)
-					dat$=dat$+LSet(Im_Player(Net_Player.Hero).File$,30)
+					dat$=dat$+LSet(Im_Player[Net_Player.Hero].File$,30)
 					SendNetMsg(10,Dat$,Net_MyNetID,ID,True)
 				Next
 
 			EndIf
 			
-			TempComp=Net_Comp
+			Local TempComp:T_NetComp=Net_Comp
 			Net_Comp = New T_NetComp
-			Net_ComP.NetID=NetMsgFrom()
+			Net_ComP.NetID=0'NetMsgFrom()
 			Net_ComP.Name$=name$
 			Net_ComP.IsHost=False
+			Net_CompCollection.AddLast(Net_Comp)
 			Net_CompCount=Net_CompCount + 1
 			If name$<>"" Then Menu_InfoText( Net_ComP.name$+" has joined the game." )
 			Net_Comp=TempComp
 
 		Case 101									' Computer Left the game
-			TempComp=Menu_FindComp( NetMsgFrom() )
+			Local TempComp:T_NetComp=Null'Menu_FindComp( NetMsgFrom() )
 			If TempComp<>Null
-				For Net_Player=EachIn T_NetPlayer
+				For Net_Player=EachIn Net_PlayerCollection
 					If Net_Player.CompID=TempComP.NetID Then
-						Delete Net_Player
+						Net_PlayerCollection.Remove(Net_Player,False,False)
 						MaxPlayer=MaxPLayer-1
 					EndIf
 				Next
 				Menu_InfoText( TempComP.name$+" has left the game. " )
-				Delete TempComp
+				TempComp = Null
 				Net_CompCount=Net_CompCount - 1
 			Else
 				Menu_InfoText("!!! UNKNOWN COMPUTER LEFT THE GAME !!!")
@@ -595,7 +599,7 @@ Function NET_Listen()
 			GameStatus=C___Main
 			Return
 			RuntimeError "NETWORK ERROR"+Chr$(13)+"Host is lost !"
-			TempComp=Menu_FindComp(Net_MyNetID)
+			Local TempComp:T_NetComp=Menu_FindComp(Net_MyNetID)
 			Net_Type=2
 			TempComP.IsHost=True
 			Menu_InfoText( "Host aborts the game..." )
@@ -618,8 +622,8 @@ Select what$
 
 
 Case "HOSTDATA"
-	dat$=""
-	For Net_Comp = EachIn T_NetComp
+	Local dat$=""
+	For Net_Comp = EachIn Net_CompCollection
 		Dat$=dat$+LSet$(Net_ComP.NetID,10)
 		Dat$=Dat$+LSet$(Net_ComP.Name$,10)
 	Next
@@ -627,29 +631,29 @@ Case "HOSTDATA"
 
 
 Case "JOINERSTATUS"
-	Dat$=LSet$(GameStatus,1)'+LSet$(ShopPlayer,1)
+	Local Dat$=LSet$(GameStatus,1)'+LSet$(ShopPlayer,1)
 	SendNetMsg(3,Dat$,Net_MyNetID,Net_HostID,False)
 	
 
 Case "SHOPDATA"
-	Dat$=ShopPlayer
+	Local Dat$=ShopPlayer
 'DebugLog "SHOPDATA:"+Dat$
 	SendNetMsg(31,dat$,Net_MyNetID,0,False)		' SEND THIS PLAYER
 
 
 Case "MAP"
-	dat$=""
-	For y=0 To Levely
-		For x=0 To LevelX
-			Dat$=Dat$+LSet(Map(x,y).Ground,3)+LSet(Map(x,y).Surface,3)+LSet(Map(x,y).PUp,3)
+	Local dat$=""
+	For Local y=0 To Levely
+		For Local x=0 To LevelX
+			Dat$=Dat$+LSet(Map[x,y].Ground,3)+LSet(Map[x,y].Surface,3)+LSet(Map[x,y].PUp,3)
 		Next
 	Next
 	SendNetMsg(51,Dat$,Net_MyNetID,0,False)		' Broadcast
 
 
 Case "ITEMS"
-	dat$=""
-	For Thing.T_Item = EachIn T_Item				' send Items
+	Local dat$=""
+	For Local Thing:T_Item = EachIn ItemCollection				' send Items
 		dat$=dat$+LSet(Thing.x,3)
 		dat$=dat$+LSet(Thing.y,3)
 		dat$=dat$+LSet(Thing.Anim,3)
@@ -658,8 +662,8 @@ Case "ITEMS"
 
 
 Case "PLAYERS"
-	dat$=""
-	For P.T_Player=EachIn T_Player				' Send Player
+	Local dat$=""
+	For Local P:T_Player=EachIn PlayerCollection				' Send Player
 		dat$=dat$+LSet(P.Nr,1)
 		dat$=Dat$+LSet(P.Score,4)
 		dat$=Dat$+LSet(P.x,3)
@@ -682,6 +686,7 @@ Case "PLAYERS"
 
 
 Case "TIMER"
+    Local dat$
 	If (Darkness=0) Or (Lightning>0) Then		' Send Timers
 		dat$="0"
 	Else
@@ -699,6 +704,7 @@ Case "TIMER"
 Case "GAMEDATA"
 	RandomSeed=MilliSecs()
 	SeedRnd RandomSeed
+	Local dat$
 	dat$=LSet(RandomSeed,10)
 	dat$=dat$+LSet(Game_mode,1)
 	dat$=dat$+LSet(WinsNeeded,2)
@@ -711,8 +717,8 @@ Case "GAMEDATA"
 	dat$=dat$+LSet(Level,1)
 	dat$=dat$+LSet(Special_On,1)
 
-	For x=0 To 20
-		dat$=dat$+LSet(MaxItems(x),2)
+	For Local x=0 To 20
+		dat$=dat$+LSet(MaxItems[x],2)
 	Next
 	SendNetMsg(40,dat$,Net_MyNetID,0,True)		' SEND RANDOM-SEED,etc
 
@@ -729,10 +735,10 @@ Case "GAMEDATA"
 	
 
 Case "KILLS"
-	dat$=""
-	For x=0 To 10
-		For y=0 To 10
-			dat$=dat$+LSet(Kills(x,y),2)
+	Local dat$=""
+	For Local x=0 To 10
+		For Local y=0 To 10
+			dat$=dat$+LSet(Kills[x,y],2)
 		Next
 	Next
 '	DebugLog dat$
@@ -777,14 +783,15 @@ End Function
 '--------------------------------------------------------------------------------- TryToDropBomb
 Function TryToDropBomb()
 
-	mx=(Player.x+16)/C_ItemX
-	my=(Player.y+26)/C_ItemY
+	Local mx=(Player.x+16)/C_ItemX
+	Local my=(Player.y+26)/C_ItemY
 
 														' Controller ?
 	If (Player.BombKind=2) Then
 		If (Player.TimeBomb=0) And (Player.Bombs>0) Then ' enough bombs And space ??
-	  		If ((Anim_Items(Map(mx,my).Ground).Kind And (65535-Is_Ice))=0) And (Anim_Items(Map(mx,my).Surface).Kind=0) Then
-				If (Map(mx,my).Item=0) Then
+	  		If ((Anim_Items[Map[mx,my].Ground].Kind & (~Is_Ice))=0) And (Anim_Items[Map[mx,my].Surface].Kind=0) Then
+				If (Map[mx,my].Item=0) Then
+					Local z
 					If Player.Disease=2 Then			
 						z = BuildItem(mx,my,I_Bomb3,Player.Nr)
 					ElseIf Player.Disease=7 Then			' NUKEBOMB
@@ -795,21 +802,21 @@ Function TryToDropBomb()
 					Player.lastBomb=z					' remember this Bomb !
 					Player.Bombs=Player.Bombs - 1
 					Player.TimeBomb=z
-					Item(z).LifeForce=0					' has no lifeforce
+					Item[z].LifeForce=0					' has no lifeforce
 					If Player.Disease=2 Then			' Smallbomb ?
-						Item(z).Range=1
+						Item[z].Range=1
 					Else
-						Item(z).Range=Player.Fire
+						Item[z].Range=Player.Fire
 					EndIf
-					Item(z).xx=0
-					Item(z).yy=0
-					Item(z).MoveTimer=0
+					Item[z].xx=0
+					Item[z].yy=0
+					Item[z].MoveTimer=0
 					If Player.Disease=7 Then
-						Item(z).BombType=12
+						Item[z].BombType=12
 					ElseIf Player.Disease=2 Then
-					  Item(z).BombType=22
+					  Item[z].BombType=22
 					Else
-						Item(z).BombType=2
+						Item[z].BombType=2
 					EndIf
 
 					Player.BombKind=3
@@ -829,11 +836,11 @@ Function TryToDropBomb()
 
 	
 	If (Player.Bombs>0) Then							' enough bombs And space ??
-		If ((Anim_Items(Map(mx,my).Ground).Kind And (65535-Is_Ice))=0) And (Anim_Items(Map(mx,my).Surface).Kind=0) Then
-		If (Map(mx,my).Item=0) Then
+		If ((Anim_Items[Map[mx,my].Ground].Kind & (~Is_Ice))=0) And (Anim_Items[Map[mx,my].Surface].Kind=0) Then
+		If (Map[mx,my].Item=0) Then
 			
 			If Player.BombKind=0 Then							' drop a simple bomb
-
+				Local z
       	If Player.Disease=2 Then			
 					z = BuildItem(mx,my,I_Bomb3,Player.Nr)
 				ElseIf Player.Disease=7 Then						' NUKEBOMB
@@ -843,21 +850,21 @@ Function TryToDropBomb()
 				EndIf
 				Player.lastBomb=z								' remember this Bomb !
 				Player.Bombs=Player.Bombs - 1
-				Item(z).LifeForce=Player.BombTicks
+				Item[z].LifeForce=Player.BombTicks
 				If Player.Disease=2 Then			' Smallbomb ?
-					Item(z).Range=1
+					Item[z].Range=1
 				Else
-					Item(z).Range=Player.Fire
+					Item[z].Range=Player.Fire
 				EndIf
-				Item(z).xx=0
-				Item(z).yy=0
-				Item(z).MoveTimer=0
+				Item[z].xx=0
+				Item[z].yy=0
+				Item[z].MoveTimer=0
 					If Player.Disease=7 Then
-						Item(z).BombType=10
+						Item[z].BombType=10
 					ElseIf Player.Disease=2 Then
-					  Item(z).BombType=20
+					  Item[z].BombType=20
 					Else
-						Item(z).BombType=0
+						Item[z].BombType=0
 					EndIf
 
 					If Player.Disease<>5 Then
@@ -870,6 +877,7 @@ Function TryToDropBomb()
 			EndIf
 
 			If (Player.BombKind=1) And (Player.TimeBomb=0) Then	' drop a Timebomb
+				Local z
 				If Player.Disease=2 Then			
 						z = BuildItem(mx,my,I_Bomb3,Player.Nr)
 				ElseIf Player.Disease=7 Then						' NUKEBOMB
@@ -880,22 +888,22 @@ Function TryToDropBomb()
 				Player.lastBomb=z								' remember this Bomb !
 				Player.Bombs=Player.Bombs - 1
 				Player.TimeBomb=z
-				Item(z).LifeForce=0								' has no lifeforce
+				Item[z].LifeForce=0								' has no lifeforce
 				If Player.Disease=2 Then						' Smallbomb ?
-					Item(z).Range=1
+					Item[z].Range=1
 				Else
-					Item(z).Range=Player.Fire
+					Item[z].Range=Player.Fire
 				EndIf
-				Item(z).xx=0
-				Item(z).yy=0
-				Item(z).MoveTimer=0
+				Item[z].xx=0
+				Item[z].yy=0
+				Item[z].MoveTimer=0
 
 				If Player.Disease=7 Then
-						Item(z).BombType=11
+						Item[z].BombType=11
 					ElseIf Player.Disease=2 Then
-					  Item(z).BombType=21
+					  Item[z].BombType=21
 					Else
-						Item(z).BombType=1
+						Item[z].BombType=1
 					EndIf
 
 				PlayWav(Wav_DropBomb,0,Player.x)				' Play Dropbomb
@@ -912,10 +920,10 @@ End Function
 '----------------------------------------------------------------------------------- DrawPlayers
 Function DrawPlayers()
 
-	For x=1 To MaxPlayer					' SORT PLAYERS
-		y=9999
-		P.T_Player=Null
-		For Player = EachIn T_Player
+	For Local x=1 To MaxPlayer					' SORT PLAYERS
+		Local y=9999
+		Local P:T_Player=Null
+		For Player = EachIn PlayerCollection
 			If (Player.y<y) And (Player.Drawn=False) Then
 				y=Player.y
 				P=Player
@@ -924,7 +932,7 @@ Function DrawPlayers()
 		If P<>Null Then DrawThisPlayer(P)
 	Next
 
-	For Player = EachIn T_Player
+	For Player = EachIn PlayerCollection
 		Player.Drawn=False
 	Next
 	
@@ -942,7 +950,7 @@ Function DrawThisPlayer(Player:T_Player)
 
 '					DrawAlpha(Im_Player(Player.Image),Anim_Player(Player.Anim).Frame,150+Player.X, Player.y, 0.1)
 					If Player.StopTimer<>0 Then
-						q=Player.StopTimer Mod 20
+						Local q=Player.StopTimer Mod 20
 						If q< 5 Then
 							Player.Anim=A_P_StandUp
 						Else
@@ -957,11 +965,13 @@ Function DrawThisPlayer(Player:T_Player)
 							EndIf
 						EndIf
 					EndIf
-					DrawImage Im_Player(Player.Image).Image,C_OffX + Player.x,Player.y,Anim_Player(Player.Anim).Frame
+					DrawImage Im_Player[Player.Image].Image,C_OffX + Player.x,Player.y,Anim_Player[Player.Anim].Frame
 
 					If Player.YinYang<>0 Then
 						If (Player.YinYang Mod 2 )=1 Then		' YinYang ???
+							SetMaskColor 43,108,3
 							DrawImage Im_Other,C_OffX + Player.x -2,Player.y, Player.YinYangFrame
+							SetMaskColor 0,0,0
 						EndIf
 					EndIf
 					
@@ -978,12 +988,14 @@ Function DrawThisPlayer(Player:T_Player)
 			Else											' GHOST
 
 '				DrawAlpha(Im_Ghost,Player.GhostFrame ,150+Player.X, Player.y, 0.4)
-				z=Player.GhostFrame
+				Local z=Player.GhostFrame
+				SetMaskColor 43,108,3
 				If z<10 Then
 					DrawImage Im_Other,C_OffX+Player.x,Player.y+4, 30+z
 				Else
 					DrawImage Im_Other,C_OffX+Player.x ,Player.y+4, 30+18-z
 				EndIf
+				SetMaskColor 0,0,0
 
 				Player.GhostFrame=Player.GhostFrame+1
 				If Player.GhostFrame>=18 Then Player.GhostFrame=0'12
@@ -1000,7 +1012,7 @@ End Function
 '-------------------------------------------------------------------------------- AnimatePlayers
 Function AnimatePlayers()
 
-	For Player = EachIn T_Player
+	For Player = EachIn PlayerCollection
 
 		If Player.YinYang>0 Then
 			If Player.YinYangAnimTimer=0 Then
@@ -1024,26 +1036,26 @@ Function AnimatePlayers()
 		If Player.FistTimer>0 Then Player.fistTimer=Player.Fisttimer - 1
 
 		If Player.AnimTimer=0 Then
-			Player.Anim=Anim_Player(Player.Anim).NextAnim
+			Player.Anim=Anim_Player[Player.Anim].NextAnim
 
-			If (Player.Dies<>0) And (Player.Anim-A_P_Death)>Im_Player(Player.Image).DeathAnims Then
+			If (Player.Dies<>0) And (Player.Anim-A_P_Death)>Im_Player[Player.Image].DeathAnims Then
 				Player.Anim=0
 			EndIf
 			
 			If Player.Dies=0 Then
-				Player.AnimTimer=Anim_Player(Player.Anim).AnimTime + 5 - Player.Speed'3 - (2*Player.Speed)
+				Player.AnimTimer=Anim_Player[Player.Anim].AnimTime + 5 - Player.Speed'3 - (2*Player.Speed)
 			Else
 				If (Player.Dies=94) And (Shop_On) Then
-					mx=(Player.x+16)/C_ItemX
-					my=(Player.y+26)/C_ItemY
-					q=GetMap(mx,my,Is_Free+Is_Ice)
+					Local mx=(Player.x+16)/C_ItemX
+					Local my=(Player.y+26)/C_ItemY
+					Local q=GetMap(mx,my,Is_Free | Is_Ice)
 					If q=0 Then PutInMap(Mx,My,I_PUpCoin,0)
 				EndIf
 				If Player.Dies=2 Then
 					Alive=Alive - 1
 				EndIf
 				If Player.Dies>1 Then Player.Dies=Player.Dies - 1
-				Player.AnimTimer=Anim_Player(Player.Anim).AnimTime
+				Player.AnimTimer=Anim_Player[Player.Anim].AnimTime
 			EndIf
 		Else
 			Player.AnimTimer=Player.AnimTimer - 1
@@ -1053,14 +1065,14 @@ Function AnimatePlayers()
 			If Player.DiseaseTimer>0 Then Player.DiseaseTimer=Player.DiseaseTimer-1
 			If Player.DiseaseTimer=0 Then Player.Disease=0
 		Else
-			For P.T_Player =EachIn T_Player		' Player-Player collision
+			For Local P:T_Player =EachIn PlayerCollection		' Player-Player collision
 				If (P.Disease<>0) And (P.Dies=0) Then
 					If (P.x>Player.X-15) And (P.x<Player.X+15) And (P.y>Player.Y-20) And (P.y<Player.Y+20) Then
 						Player.Disease=P.Disease
 						Player.DiseaseTimer=1000
 						If Player.Disease=6 Then
 							Player.BombKind=0
-							If Player.TimeBomb<>0 Then Item(Player.TimeBomb).LifeForce=1
+							If Player.TimeBomb<>0 Then Item[Player.TimeBomb].LifeForce=1
 						EndIf
 					EndIf
 				EndIf
@@ -1074,15 +1086,15 @@ End Function
 
 '------------------------------------------------------------------------------------ IgniteBomb
 Function IgniteBomb(z)
-
-	x=(Item(z).x+16)/C_ItemX
-	y=(Item(z).y+16)/C_ItemY
+	If Item[z] = Null Then Return 'TODO: should this really be necessary?
+	Local x=(Item[z].x+16)/C_ItemX
+	Local y=(Item[z].y+16)/C_ItemY
 	
 	If Darkness>0 Then Lightning=13				' Lightning If Darkness
 
-	WallBomb=False
-	For P.T_Player=EachIn T_Player				' find owner
-		If Item(z).Owner=P.Nr Then
+	Local WallBomb=False
+	For Local P:T_Player=EachIn PlayerCollection				' find owner
+		If Item[z].Owner=P.Nr Then
 			P.Bombs=P.Bombs + 1
 			If P.Disease=3 Then WallBomb=True
 			If P.TimeBomb=z Then				' was his Timebomb ?
@@ -1094,86 +1106,86 @@ Function IgniteBomb(z)
 			If P.StopTimer<>0 Then P.Keys=0		' Release button If stopped
 		EndIf
 	Next
-	Item(z).Anim=0								' Kill Bomb
-	Map(x,y).Item=0
+	Item[z].Anim=0								' Kill Bomb
+	Map[x,y].Item=0
 
 	If WallBomb=True Then						' Wallbomb ???
-		PlayWav(Wav_BoomSheep,0,Item(z).x)		' Play Smallbomb
-		PutInMap(x,y,I_Wall_Builds,Item(z).Owner)
+		PlayWav(Wav_BoomSheep,0,Item[z].x)		' Play Smallbomb
+		PutInMap(x,y,I_Wall_Builds,Item[z].Owner)
 		If Shop_On=True Then
-			Map(x,y).PUp=I_PUpCoin
+			Map[x,y].PUp=I_PUpCoin
 		Else
-			Map(x,y).PUp=I_PUpUnknown
+			Map[x,y].PUp=I_PUpUnknown
 		EndIf
 		If GetMap(x-1, y,0)=0 Then
-			PutInMap(x-1,y,I_Wall_Builds,Item(z).Owner)
-			Map(x-1,y).PUp=0
+			PutInMap(x-1,y,I_Wall_Builds,Item[z].Owner)
+			Map[x-1,y].PUp=0
 		EndIf
 		If GetMap(x+1, y,0)=0 Then
-			PutInMap(x+1,y,I_Wall_Builds,Item(z).Owner)
-			Map(x+1,y).PUp=0
+			PutInMap(x+1,y,I_Wall_Builds,Item[z].Owner)
+			Map[x+1,y].PUp=0
 		EndIf
 		If GetMap(x, y-1,0)=0 Then
-			PutInMap(x,y-1,I_Wall_Builds,Item(z).Owner)
-			Map(x,y-1).PUp=0
+			PutInMap(x,y-1,I_Wall_Builds,Item[z].Owner)
+			Map[x,y-1].PUp=0
 		EndIf
 		If GetMap(x, y+1,0)=0 Then
-			PutInMap(x,y+1,I_Wall_Builds,Item(z).Owner)
-			Map(x,y+1).PUp=0
+			PutInMap(x,y+1,I_Wall_Builds,Item[z].Owner)
+			Map[x,y+1].PUp=0
 		EndIf
 	Else
-		If Item(z).Range<>1 Then
-			PlayWav(Wav_Boom+Rand(0,15),0,Item(z).x)' Play a BOOM
+		If Item[z].Range<>1 Then
+			PlayWav(Wav_Boom+Rand(0,15),0,Item[z].x)' Play a BOOM
 		Else
-			PlayWav(Wav_BoomSmall,0,Item(z).x)		' Play Smallbomb
+			PlayWav(Wav_BoomSmall,0,Item[z].x)		' Play Smallbomb
 		EndIf
 												' Create Center-Explosion
-		PutInMap(x,y,I_Explosion,Item(z).Owner)
+		PutInMap(x,y,I_Explosion,Item[z].Owner)
 												' Create Right-Explosion
-		q = BuildItem(x,y,I_RootExplosion,Item(z).Owner)
-		Item(q).LifeForce=Item(z).Range * C_ItemX / gBoomSpeed2
-		Item(q).Move=Item(z).Range * C_ItemX / gBoomSpeed2
-		Item(q).xx=gBoomSpeed
-		Item(q).yy=0
-		Item(q).MoveTimer=1						' MoveTimer
-		Item(q).MaxMoveTime=Item(q).MoveTimer
-		Item(q).Kind=I_Explosion
-		If Item(z).BombType>=10 And Item(z).BombType<20 Then Item(q).BombType=99
+		Local q = BuildItem(x,y,I_RootExplosion,Item[z].Owner)
+		Item[q].LifeForce=Item[z].Range * C_ItemX / gBoomSpeed2
+		Item[q].Move=Item[z].Range * C_ItemX / gBoomSpeed2
+		Item[q].xx=gBoomSpeed
+		Item[q].yy=0
+		Item[q].MoveTimer=1						' MoveTimer
+		Item[q].MaxMoveTime=Item[q].MoveTimer
+		Item[q].Kind=I_Explosion
+		If Item[z].BombType>=10 And Item[z].BombType<20 Then Item[q].BombType=99
 
 												' Create Left-Explosion
-		q = BuildItem(x,y,I_RootExplosion,Item(z).Owner)
-		Item(q).LifeForce=Item(z).Range * C_ItemX / gBoomSpeed2
-		Item(q).Move=Item(z).Range * C_ItemX / gBoomSpeed2
-		Item(q).xx=-gBoomSpeed
-		Item(q).yy=0
-		Item(q).MoveTimer=1						' MoveTimer
-		Item(q).MaxMoveTime=Item(q).MoveTimer
-		Item(q).Kind=I_Explosion
-		If Item(z).BombType>=10 And Item(z).BombType<20 Then Item(q).BombType=99
+		q = BuildItem(x,y,I_RootExplosion,Item[z].Owner)
+		Item[q].LifeForce=Item[z].Range * C_ItemX / gBoomSpeed2
+		Item[q].Move=Item[z].Range * C_ItemX / gBoomSpeed2
+		Item[q].xx=-gBoomSpeed
+		Item[q].yy=0
+		Item[q].MoveTimer=1						' MoveTimer
+		Item[q].MaxMoveTime=Item[q].MoveTimer
+		Item[q].Kind=I_Explosion
+		If Item[z].BombType>=10 And Item[z].BombType<20 Then Item[q].BombType=99
 												' Create Up-Explosion
-		q = BuildItem(x,y,I_RootExplosion,Item(z).Owner)
-		Item(q).LifeForce=Item(z).Range * C_ItemX / gBoomSpeed2
-		Item(q).Move=Item(z).Range * C_ItemX / gBoomSpeed2
-		Item(q).xx=0
-		Item(q).yy=-gBoomSpeed
-		Item(q).MoveTimer=1						' MoveTimer
-		Item(q).MaxMoveTime=Item(q).MoveTimer
-		Item(q).Kind=I_Explosion
-		If Item(z).BombType>=10 And Item(z).BombType<20 Then Item(q).BombType=99
+		q = BuildItem(x,y,I_RootExplosion,Item[z].Owner)
+		Item[q].LifeForce=Item[z].Range * C_ItemX / gBoomSpeed2
+		Item[q].Move=Item[z].Range * C_ItemX / gBoomSpeed2
+		Item[q].xx=0
+		Item[q].yy=-gBoomSpeed
+		Item[q].MoveTimer=1						' MoveTimer
+		Item[q].MaxMoveTime=Item[q].MoveTimer
+		Item[q].Kind=I_Explosion
+		If Item[z].BombType>=10 And Item[z].BombType<20 Then Item[q].BombType=99
 												' Create Down-Explosion
-		q = BuildItem(x,y,I_RootExplosion,Item(z).Owner)
-		Item(q).LifeForce=Item(z).Range * C_ItemX / gBoomSpeed2
-		Item(q).Move=Item(z).Range * C_ItemX / gBoomSpeed2
-		Item(q).xx=0
-		Item(q).yy=gBoomSpeed
-		Item(q).MoveTimer=1						' MoveTimer
-		Item(q).MaxMoveTime=Item(q).MoveTimer
-		Item(q).Kind=I_Explosion
-		If Item(z).BombType>=10 And Item(z).BombType<20 Then Item(q).BombType=99
+		q = BuildItem(x,y,I_RootExplosion,Item[z].Owner)
+		Item[q].LifeForce=Item[z].Range * C_ItemX / gBoomSpeed2
+		Item[q].Move=Item[z].Range * C_ItemX / gBoomSpeed2
+		Item[q].xx=0
+		Item[q].yy=gBoomSpeed
+		Item[q].MoveTimer=1						' MoveTimer
+		Item[q].MaxMoveTime=Item[q].MoveTimer
+		Item[q].Kind=I_Explosion
+		If Item[z].BombType>=10 And Item[z].BombType<20 Then Item[q].BombType=99
 
 	EndIf
 
-	Delete Item(z)								' Delete bomb
+	Item[z] = Null								' Delete bomb
 	
 End Function
 
@@ -1181,12 +1193,12 @@ End Function
 '------------------------------------------------------------------------------------- SetupPlayers
 Function SetupPlayers()
 
-	x=1
-	For NetPlayer.T_NetPlayer=EachIn T_NetPlayer
+	Local x=1
+	For Local NetPlayer:T_NetPlayer=EachIn Net_PlayerCollection
 	
 		NetPlayer.Nr=X
 		x=x+1
-		Player.T_Player = New T_Player			' generate standard player
+		Player:T_Player = New T_Player			' generate standard player
 		Player.Name$=NetPlayer.Name$
 		Player.InputDev=NetPlayer.Device
 		Player.DevCodeLeft1=NetPlayer.DevCodeLeft1
@@ -1230,6 +1242,7 @@ Function SetupPlayers()
 		Player.Ghost=0
 		Player.Score=1500
 		Player.Wins=0
+		PlayerCollection.AddLast(Player)
 		
 '   DebugLog Player.Name$
 ' 	DebugLog Player.Team
@@ -1247,9 +1260,10 @@ Function InitRound()
 	Sleep(300)
 	If Net_Type<>1 Then 							' HOST ?
 
-	HalfPlayer=Maxplayer / 2
-	For x=0 To 20								' No of Items To hide
-		If MaxItems(x)=99 Then					' Automatic
+	Local HalfPlayer=Maxplayer / 2
+	For Local x=0 To 20								' No of Items To hide
+		If MaxItems[x]=99 Then					' Automatic
+			Local z
 			Select x
 			Case 0 	z=3+(MaxPlayer * 2)			' Bomb
 			Case 1 	z=5+(MaxPlayer * 2)			' Fire
@@ -1278,38 +1292,38 @@ Function InitRound()
 			Case 20 z=0
 			End Select
 
-			StillItems(x)=z
+			StillItems[x]=z
 		Else
-			StillItems(x)=MaxItems(x)
+			StillItems[x]=MaxItems[x]
 		EndIf
 		
 		If Shop_On=False Then
-			 StillItems(11)=0					' no Coins If no Shop !
-			 StillItems(16)=0					' no Bag If no Shop !
+			 StillItems[11]=0					' no Coins If no Shop !
+			 StillItems[16]=0					' no Bag If no Shop !
 		EndIf
 	Next
 
 	Select MaxPlayer
-		Case 0,1,2:	CreateLevel(Array_Level$(Level)+"_2")
-		Case 3:		CreateLevel(Array_Level$(Level)+"_3")
-		Case 4:		CreateLevel(Array_Level$(Level)+"_4")
-		Case 5:		CreateLevel(Array_Level$(Level)+"_5")
-		Case 6:		CreateLevel(Array_Level$(Level)+"_6")
-		Case 7:		CreateLevel(Array_Level$(Level)+"_7")
-		Case 8:		CreateLevel(Array_Level$(Level)+"_8")
-		Case 9:		CreateLevel(Array_Level$(Level)+"_9")
+		Case 0,1,2	CreateLevel(Array_Level$[Level]+"_2")
+		Case 3		CreateLevel(Array_Level$[Level]+"_3")
+		Case 4		CreateLevel(Array_Level$[Level]+"_4")
+		Case 5		CreateLevel(Array_Level$[Level]+"_5")
+		Case 6		CreateLevel(Array_Level$[Level]+"_6")
+		Case 7		CreateLevel(Array_Level$[Level]+"_7")
+		Case 8		CreateLevel(Array_Level$[Level]+"_8")
+		Case 9		CreateLevel(Array_Level$[Level]+"_9")
 	End Select
 
-	For z=1 To MaxPlayer	
-		For Player=EachIn T_Player					' Reset players
+	For Local z=1 To MaxPlayer	
+		For Player=EachIn PlayerCollection					' Reset players
 			If Player.Nr=z Then
-				x=0
-				While (Startpoints(x,0)=0) And (x<=10)
+				Local x=0
+				While (Startpoints[x,0]=0) And (x<=10)
 					x=x+1
 				Wend
 				Player.SpeedCounter=0
-				Player.X=Startpoints(x,0)
-				Player.Y=Startpoints(x,1)
+				Player.X=Startpoints[x,0]
+				Player.Y=Startpoints[x,1]
 				Player.Dies=0
 				Player.Drawn=False
 				Startpoints[x,0]=0
@@ -1329,16 +1343,15 @@ Function InitRound()
 	
 'maxmusic=0
 	If (MaxMusic<>0) And (Music_On) Then
-		z=Rand(MaxMusic)-1
-'DebugLog "loading music :"+MusicFile$(z)
+		Local z=Rand(MaxMusic)-1
+'DebugLog "loading music :"+MusicFile$[z]
 		If(gSpecialRound)
-		  LoadSample(0,"music\other\Nils Feske-test.rns.wav")
+		  LoadSample(0,"music/other/Nils Feske-test.rns.wav",True)
 		Else
-			LoadSample(0,"music\ingame\"+MusicFile$(z))
+			LoadSample(0,"music/ingame/"+MusicFile$[z],True)
 		EndIf
 		
-		LoopSound Wav(0)
-		SoundVolume Wav(0),musicvolume
+		SetChannelVolume wav_id[0],musicvolume
 	EndIf
 
   MaxRoundTime = B_Time * 1800
@@ -1347,70 +1360,70 @@ Function InitRound()
 	Alarm_On		 = Menu_Alarm_On
 	Shrinking_On = Menu_Shrinking_On
 	
-	Font=LoadFont("font\Highlight LET.ttf",400,1 )
-	SetFont Font
+	Local Font:TImageFont=LoadImageFont("font/Highlight LET.ttf",400,BOLDFONT | SMOOTHFONT )
+	SetImageFont Font
 	
 	Cls
-	color 255,255,255
-	text 400,300,"3",1,1
+	SetColor 255,255,255
+	DrawText "3",400-TextWidth("3")/2,300-TextHeight("3")/2
 	PixelSwarmInit(0,C_ScreenX/2,300,5,$ffffffff,0,0.5)
 	PixelSwarmInit(1,C_ScreenX/2,300,5,$ffffffff,1,0.5)
 	Cls
-	text 400,300,"2",1,1
+	DrawText "2",400-TextWidth("2")/2,300-TextHeight("2")/2
 	PixelSwarmInit(2,C_ScreenX/2,300,5,$ffffffff,0,0.5)
 	PixelSwarmInit(3,C_ScreenX/2,300,5,$ffffffff,1,0.5)
 	Cls
-	text 400,300,"1",1,1
+	DrawText "1",400-TextWidth("1")/2,300-TextHeight("1")/2
 	PixelSwarmInit(4,C_ScreenX/2,300,5,$ffffffff,0,0.5)
 	PixelSwarmInit(5,C_ScreenX/2,300,5,$ffffffff,1,0.5)
 	Cls
-	text 400,300,"GO!",1,1
+	DrawText "GO!",400-TextWidth("GO!")/2,300-TextHeight("GO!")/2
 	PixelSwarmInit(6,C_ScreenX/2,300,5,$ffffffff,0,0.5)
 	PixelSwarmInit(7,C_ScreenX/2,300,5,$ffffffff,1,0.5)
 
 			
   If gSpecialRound<>0 Then					' Random Spezial Round
 
-  	Font=LoadFont( "font\Highlight LET.ttf",190,1 )
-  	SetFont Font
+  	Font=LoadImageFont( "font/Highlight LET.ttf",190,BOLDFONT | SMOOTHFONT )
+  	SetImageFont Font
   	
  		Cls
-		text 400,150,"SPECIAL",1,1
+		DrawText "SPECIAL",400-TextWidth("SPECIAL")/2,150-TextHeight("SPECIAL")/2
 		PixelSwarmInit(8,C_ScreenX/2,100,10,0,0,0.5)
 		PixelSwarmInit(9,C_ScreenX/2,100,10,0,1,0.5)
 		
   	Cls
 		Select gSpecialRound
 		Case 1
-			text 400,450,"HASTE",1,1
+			DrawText "HASTE",400-TextWidth("HASTE")/2,450-TextHeight("HASTE")/2
 			PixelSwarmInit(10,C_ScreenX/2,500,10,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,10,$FF8888FF,1,0.5)
 			
-			For Player=EachIn T_Player
+			For Player=EachIn PlayerCollection
 				Player.Speed=5
 				Player.BombTicks=30
 			Next
 		Case 2
-			text 400,450,"BOOM",1,1
+			DrawText "BOOM",400-TextWidth("BOOM")/2,450-TextHeight("BOOM")/2
 			PixelSwarmInit(10,C_ScreenX/2,500,10,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,10,$FF8888FF,1,0.5)
-			For Player=EachIn T_Player
+			For Player=EachIn PlayerCollection
 				Player.Fire=20
 				Player.Bombs=50
 			Next
 		Case 3
-			text 400,450,"HAHA",1,1
+			DrawText "HAHA",400-TextWidth("HAHA")/2,450-TextHeight("HAHA")/2
 			PixelSwarmInit(10,C_ScreenX/2,500,10,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,10,$FF8888FF,1,0.5)
-			For Player=EachIn T_Player
+			For Player=EachIn PlayerCollection
 				Player.Disease=2
 				Player.DiseaseTimer=29999
 			Next
 		Case 4
-			text 400,450,"NUKE'EM",1,1
+			DrawText "NUKE'EM",400-TextWidth("NUKE'EM")/2,450-TextHeight("NUKE'EM")/2
 			PixelSwarmInit(10,C_ScreenX/2,500,10,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,10,$FF8888FF,1,0.5)
-			For Player=EachIn T_Player
+			For Player=EachIn PlayerCollection
 				Player.Fire=1
 				Player.Disease=7
 				Player.DiseaseTimer=29999
@@ -1421,10 +1434,10 @@ Function InitRound()
 				Player.GhostFrame=0
 			Next
 		Case 5
-			text 400,450,"SIMPLE",1,1
+			DrawText "SIMPLE",400-TextWidth("SIMPLE")/2,450-TextHeight("SIMPLE")/2
 			PixelSwarmInit(10,C_ScreenX/2,500,10,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,10,$FF8888FF,1,0.5)
-			For Player=EachIn T_Player
+			For Player=EachIn PlayerCollection
 				Player.Fire=2
 				Player.Bombs=1
 				Player.BombKind=00
@@ -1434,17 +1447,17 @@ Function InitRound()
 				Player.YinYang=0
 				Player.Ghost=0
 			Next
-			For x=0 To 20					' Remove Extras
-				For y=0 To 20
-					Map(x,y).PUp=0
+			For Local x=0 To 20					' Remove Extras
+				For Local y=0 To 20
+					Map[x,y].PUp=0
 				Next
 			Next
 		Case 6
-			text 400,350,"ROCK'N'",1,1
-			text 400,500,"ROLL",1,1
+			DrawText "ROCK'N'",400-TextWidth("ROCK'N'")/2,350-TextHeight("ROCK'N'")/2
+			DrawText "ROLL",400-TextWidth("ROLL")/2,500-TextHeight("ROLL")/2
 			PixelSwarmInit(10,C_ScreenX/2,500,5,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,5,$FF8888FF,1,0.5)
-			For Player=EachIn T_Player
+			For Player=EachIn PlayerCollection
 				Player.Fire=5
 				Player.Bombs=1
 				Player.BombKind=2
@@ -1453,19 +1466,19 @@ Function InitRound()
 				Player.YinYang=1
 				Player.Ghost=0
 			Next
-			For x=0 To 20					' Remove Extras
-				For y=0 To 20
-					Map(x,y).PUp=0
-					Map(x,y).Surface=0
+			For Local x=0 To 20					' Remove Extras
+				For Local y=0 To 20
+					Map[x,y].PUp=0
+					Map[x,y].Surface=0
 				Next
 			Next
 			
 			Case 7
-			text 400,350,"RUNNING",1,1
-			text 400,500,"MAN",1,1
+			DrawText "RUNNING",400-TextWidth("RUNNING")/2,350-TextHeight("RUNNING")/2
+			DrawText "MAN",400-TextWidth("MAN")/2,500-TextHeight("MAN")/2
 			PixelSwarmInit(10,C_ScreenX/2,500,5,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,5,$FF8888FF,1,0.5)
-			For Player=EachIn T_Player
+			For Player=EachIn PlayerCollection
 				Player.Fire=20
 				Player.Bombs=1
 				Player.BombKind=1
@@ -1473,9 +1486,9 @@ Function InitRound()
 				Player.Speed=5
 				Player.Ghost=0
 			Next
-			For x=0 To 20					' Remove Extras
-				For y=0 To 20
-					Map(x,y).PUp=0
+			For Local x=0 To 20					' Remove Extras
+				For Local y=0 To 20
+					Map[x,y].PUp=0
 				Next
 			Next
 			
@@ -1488,7 +1501,7 @@ Function InitRound()
 		End Select
 	EndIf
 	
-	FreeFont Font
+	Font = Null
 	
 	PlayWav(Wav_Yell3,0,0)	
 	PixelSwarmSetState(0)
@@ -1511,7 +1524,7 @@ Function InitRound()
   If gSpecialRound
 
   	If (MaxMusic<>0) And (Music_On)
-			wav_id(0)=PlaySound(Wav(0))
+			ResumeChannel(wav_id[0])
   	Else
 			PlayWav(Wav_YellGo,0,0)
   	EndIf
@@ -1533,7 +1546,7 @@ Function InitRound()
 		UpdateSwarms(700)
 	  PixelSwarmSetState(0,"destroyall")
 	  
-	  If (MaxMusic<>0) And (Music_On)  Then wav_id(0)=PlaySound(Wav(0))
+	  If (MaxMusic<>0) And (Music_On)  Then ResumeChannel(wav_id[0])
 	EndIf
 
 
@@ -1546,30 +1559,31 @@ End Function
 '------------------------------------------------------------------------------------- BuildItem
 Function BuildItem(mx,my,Anim,Owner)								' Returns Itemnumber
 	Check=ItemCounter
-'	While Item(ItemCounter).Anim<>0
-	While Item(ItemCounter)<>Null
+'	While Item[ItemCounter].Anim<>0
+	While Item[ItemCounter]<>Null
 		ItemCounter=ItemCounter + 1
 		If ItemCounter>C_MaxItems Then ItemCounter=1
 		If (ItemCounter=Check) Then	RuntimeError "GAMEENGINE : Item stack overflow !"
 	Wend
-	Item(ItemCounter)=New T_Item
-	Item(ItemCounter).Anim=Anim
-	Item(ItemCounter).x=mx*C_ItemX
-	Item(ItemCounter).y=my*C_ItemY
-	Item(ItemCounter).AnimTimer=Anim_Items(Anim).AnimTime	' Set Timer
-	Item(ItemCounter).Owner=Owner
-	Item(ItemCounter).LifeForce=0
-	Item(ItemCounter).Range=0
-	Item(ItemCounter).xx=0
-	Item(ItemCounter).yy=0
-	Item(ItemCounter).Move=0
-	Item(ItemCounter).MoveTimer=0
-	Item(ItemCounter).MaxMoveTime=0
-	Item(ItemCounter).Kind=Anim
-	Item(ItemCounter).PUp=0
-	Item(ItemCounter).Nr=ItemCounter
-'	Item(ItemCounter).FireType=0
-	Map(mx,my).Item=ItemCounter
+	Item[ItemCounter]=New T_Item
+	Item[ItemCounter].Anim=Anim
+	Item[ItemCounter].x=mx*C_ItemX
+	Item[ItemCounter].y=my*C_ItemY
+	Item[ItemCounter].AnimTimer=Anim_Items[Anim].AnimTime	' Set Timer
+	Item[ItemCounter].Owner=Owner
+	Item[ItemCounter].LifeForce=0
+	Item[ItemCounter].Range=0
+	Item[ItemCounter].xx=0
+	Item[ItemCounter].yy=0
+	Item[ItemCounter].Move=0
+	Item[ItemCounter].MoveTimer=0
+	Item[ItemCounter].MaxMoveTime=0
+	Item[ItemCounter].Kind=Anim
+	Item[ItemCounter].PUp=0
+	Item[ItemCounter].Nr=ItemCounter
+'	Item[ItemCounter].FireType=0
+	ItemCollection.AddLast(Item[ItemCounter])
+	Map[mx,my].Item=ItemCounter
 	
 	ItemCounter=ItemCounter + 1
 	If ItemCounter>C_MaxItems Then ItemCounter=1
@@ -1581,28 +1595,28 @@ End Function
 '-------------------------------------------------------------------------------------- PutInMap
 Function PutInMap(mx,my,Anim,owner)
 'If (anim<0) Or (anim>100) Then RuntimeError anim
-	Map(mx,my).Surface=Anim
-	Map(mx,my).AnimTimer=Anim_Items(Anim).AnimTime
-	Map(mx,my).Owner=Owner
+	Map[mx,my].Surface=Anim
+	Map[mx,my].AnimTimer=Anim_Items[Anim].AnimTime
+	Map[mx,my].Owner=Owner
 End Function
 
 
 '---------------------------------------------------------------------------------------- GetMap
 Function GetMap(mx,my,Filter)											' returns Type
-	q=(Anim_Items(Map(mx,my).Ground).Kind) Or (Anim_Items(Map(mx,my).Surface).Kind)
-	If Map(mx,my).Item<>0 Then
-'		If ITem(Map(mx,my).Item)=Null Then Stop
-		q = q Or (Anim_Items(Item(Map(mx,my).Item).Anim).Kind)
+	Local q=(Anim_Items[Map[mx,my].Ground].Kind) | (Anim_Items[Map[mx,my].Surface].Kind)
+	If Map[mx,my].Item<>0 Then
+'		If ITem[Map[mx,my].Item]=Null Then Stop
+		q = q | (Anim_Items[Item[Map[mx,my].Item].Anim].Kind)
 	EndIf
-	q = q And (65535-Filter)
+	q = q & (~Filter)
 	Return q
 End Function
 
 
 '--------------------------------------------------------------------------------------- GetMap2
 Function GetMap2(mx,my,Filter)											' returns Type
-	q=(Anim_Items(Map(mx,my).Ground).Kind) Or (Anim_Items(Map(mx,my).Surface).Kind)
-	q = q And (65535-Filter)
+	Local q=(Anim_Items[Map[mx,my].Ground].Kind) | (Anim_Items[Map[mx,my].Surface].Kind)
+	q = q & (~Filter)
 	Return q
 End Function
 
@@ -1611,42 +1625,44 @@ End Function
 Function CreateLevel(Levelname$)
 
 	ItemCounter=1
-	For x=0 To 10
+	For Local x=0 To 10
 		Startpoints[x,0]=0
 		Startpoints[x,1]=0
 	Next
-	For x=0 To 20
-		For y=0 To 20
-			Map(x,y).Ground=0
-			Map(x,y).Surface=0
-			Map(x,y).Item=0
-			Map(x,y).AnimTimer=0
-			Map(x,y).PUp=0
+	For Local x=0 To 20
+		For Local y=0 To 20
+			Map[x,y].Ground=0
+			Map[x,y].Surface=0
+			Map[x,y].Item=0
+			Map[x,y].AnimTimer=0
+			Map[x,y].PUp=0
 		Next
 	Next
-	For x=0 To 20
-		ItemCount(x)=Stillitems(x)
+	For Local x=0 To 20
+		ItemCount[x]=Stillitems[x]
 	Next
 
-	Delete each T_Item							' remove all Items
+	ItemCollection.Clear()							' remove all Items
 
-	Restore LevelData
+	RestoreData LevelData
+	Local vA$
 	Repeat
-		Read vA$
+		ReadData vA$
 		If vA$<>"END" Then
-			Read LevelX
-			Read LevelY
-			Read MaxWalls
-			Read Starts
+			ReadData LevelX
+			ReadData LevelY
+			ReadData MaxWalls
+			ReadData Starts
 
-			For z=1 To Starts					' Shuffle startpoints
-
-				Read x,y
+			For Local z=1 To Starts					' Shuffle startpoints
+				Local x,y
+				ReadData x,y
 				If vA$=LevelName$ Then
 					If PlayerRandomPos
+						Local q
 						Repeat
 							q=Rand(0,9)
-						Until (StartPoints(q,0)=0) Or (KeyDown(1))
+						Until (StartPoints[q,0]=0) Or (KeyDown(KEY_ESCAPE))
 						StartPoints[q,0]=(x*33)
 						Startpoints[q,1]=(y*33)-10
 					Else
@@ -1656,12 +1672,13 @@ Function CreateLevel(Levelname$)
 				EndIf
 			Next
 			
-			For y=0 To Levely					' read Leveldata To map
-				For x=0 To Levelx
-					Read z
-					If z=0 Then Map(x,y).Ground=I_Free
-					If z=1 Then Map(x,y).Ground=I_Iron
-					If z=9 Then Map(x,y).Ground=9
+			For Local y=0 To Levely					' read Leveldata To map
+				For Local x=0 To Levelx
+					Local z
+					ReadData z
+					If z=0 Then Map[x,y].Ground=I_Free
+					If z=1 Then Map[x,y].Ground=I_Iron
+					If z=9 Then Map[x,y].Ground=9
 				Next
 			Next
 		EndIf
@@ -1678,25 +1695,25 @@ Function CreateLevel(Levelname$)
 '		EndIf
 '	Wend
 	
-	zz=0
+	Local z,zz=0
 	For z=0 To 18								' Count ALL PUps To hide
-		zz=zz + ItemCount(z)
+		zz=zz + ItemCount[z]
 	Next
-	MaxCrumble=(MaxWalls / 5)
+	Local MaxCrumble=(MaxWalls / 5)
 	MaxWalls  = MaxWalls - MaxCrumble
-	MaxPUpCrumble=(zz / 5)
-	MaxPUpWall=zz - MaxPUpCrumble
+	Local MaxPUpCrumble=(zz / 5)
+	Local MaxPUpWall=zz - MaxPUpCrumble
 
 	z=MaxWalls									' set up the walls
 	zz=MaxPUpWall
 	While z>0
- 		x=Rand(LevelX-1)
-		y=Rand(LevelY-1)
-		If (map(x,y).Ground=I_Free) And (Map(x,y).Surface=0) Then
+ 		Local x=Rand(LevelX-1)
+		Local y=Rand(LevelY-1)
+		If (map[x,y].Ground=I_Free) And (Map[x,y].Surface=0) Then
 			z=z-1
-			map(x,y).Surface=I_Wall'I_PUpControl'I_PUpDeath'I_Wall
+			map[x,y].Surface=I_Wall'I_PUpControl'I_PUpDeath'I_Wall
 			If zz>0 Then
-				Map(x,y).PUp=RandomPowerUp()
+				Map[x,y].PUp=RandomPowerUp()
 				zz=zz - 1
 			EndIf
 		EndIf
@@ -1705,26 +1722,26 @@ Function CreateLevel(Levelname$)
 	z=MaxCrumble								' set up the crumble-walls
 	zz=MaxPUpCrumble
 	While z>0
- 		x=Rand(LevelX-1)
-		y=Rand(LevelY-1)
-		If (map(x,y).Ground=I_Free) And (Map(x,y).Surface=0) Then
+ 		Local x=Rand(LevelX-1)
+		Local y=Rand(LevelY-1)
+		If (map[x,y].Ground=I_Free) And (Map[x,y].Surface=0) Then
 			z=z-1
 			If CrumbleWalls
-				map(x,y).Surface=I_CrumbleWall0
+				map[x,y].Surface=I_CrumbleWall0
 			Else
-				map(x,y).Surface=I_Wall'
+				map[x,y].Surface=I_Wall'
 			EndIf
 			
 			If zz>0 Then
-				Map(x,y).PUp=RandomPowerUp()
+				Map[x,y].PUp=RandomPowerUp()
 				zz=zz - 1
 			EndIf
 		EndIf
 	Wend
 
-	For y=0 To LevelY								' remove spaceholders
-		For x=0 To LevelX
-			If Map(x,y).Ground=9 Then Map(x,y).Ground=I_Free
+	For Local y=0 To LevelY								' remove spaceholders
+		For Local x=0 To LevelX
+			If Map[x,y].Ground=9 Then Map[x,y].Ground=I_Free
 		Next
 	Next
 
@@ -1733,11 +1750,12 @@ End Function
 
 '--------------------------------------------------------------------------------- RandomPowerUp
 Function RandomPowerUp()
+	Local z
 	Repeat
 		z=Rand(0,18)
-	Until ItemCount(z)>0
+	Until ItemCount[z]>0
 
-	ItemCount(z)=ItemCount(z) - 1
+	ItemCount[z]=ItemCount[z] - 1
 	
 	Select z
 		Case 0 	z=I_PUpBomb
@@ -1774,17 +1792,17 @@ End Function
 
 '-------------------------------------------------------------------------------- LoadDefaultInput
 Function LoadDefaultInput(tmp,nr=1)
-
+	Local tmp_str$
 	If B_PlayerDevice = 0
-		tmp_str$ = "config\def_inp_keyboard"+nr+".cfg"
+		tmp_str$ = "config/def_inp_keyboard"+nr+".cfg"
 	Else
-		tmp_str$ = "config\def_inp_joy"+nr+".cfg"
+		tmp_str$ = "config/def_inp_joy"+nr+".cfg"
 	EndIf
 	
 	If FileType(tmp_str$)=1 Then
-		File=OpenFile(tmp_str$)
+		Local File:TStream=OpenFile(tmp_str$)
 		
-		For i = 0 To C_MAX_INP_CODES-1
+		For Local i = 0 To C_MAX_INP_CODES-1
 			InpDeviceCode[i,tmp] = ReadInt(File)
 		Next
 		
@@ -1800,7 +1818,7 @@ Function LoadDefaultInput(tmp,nr=1)
 			InpDeviceCode[4,tmp] = 	42
 			InpDeviceCode[5,tmp] = 	25
 	
-			For i=6 To C_MAX_INP_CODES-1
+			For Local i=6 To C_MAX_INP_CODES-1
 				InpDeviceCode[i,tmp] = 0
 			Next	
 		Else
@@ -1810,7 +1828,7 @@ Function LoadDefaultInput(tmp,nr=1)
 			InpDeviceCode[3,tmp] = 	2
 			InpDeviceCode[4,tmp] = 	20
 	
-			For i=5 To C_MAX_INP_CODES-1
+			For Local i=5 To C_MAX_INP_CODES-1
 				InpDeviceCode[i,tmp] = 0
 			Next		
 		EndIf
@@ -1823,11 +1841,11 @@ End Function
 
 '-------------------------------------------------------------------------------- SaveDefaultInput
 Function SaveDefaultInput(nr)
-
+		Local tmp_str$
 		If B_PlayerDevice = 0
-			tmp_str$ = "config\def_inp_keyboard"+nr+".cfg"
+			tmp_str$ = "config/def_inp_keyboard"+nr+".cfg"
 		Else
-			tmp_str$ = "config\def_inp_joy"+nr+".cfg"
+			tmp_str$ = "config/def_inp_joy"+nr+".cfg"
 		EndIf
 		
 		
@@ -1837,12 +1855,12 @@ Function SaveDefaultInput(nr)
 		
 		If FileType(tmp_str$)=0 Then
 		
-			File=WriteFile(tmp_str$)
+			Local File:TStream=WriteFile(tmp_str$)
 			
-			If File = 0 Then Return 0
+			If File = Null Then Return 0
 			
-			For i = 0 To C_MAX_INP_CODES-1
-				WriteInt(File,InpDeviceCode(i,1))
+			For Local i = 0 To C_MAX_INP_CODES-1
+				WriteInt(File,InpDeviceCode[i,1])
 			Next
 			
 			CloseFile(File)
@@ -1861,26 +1879,26 @@ End Function
 '-------------------------------------------------------------------------------- LoadAllPlayers
 Function LoadAllPlayers()
 
-	lp_x 						= 0
-	lp_y 						= 200
-	bar_offsetx			=	200
-	bar_pixelx			=	10
-	bar_pixely			=	20
-	max_bars				=	40
-	old_bar_count		=	0	
+	Local lp_x 						= 0
+	Local lp_y 						= 200
+	Local bar_offsetx			=	200
+	Local bar_pixelx			=	10
+	Local bar_pixely			=	20
+	Local max_bars				=	40
+	Local old_bar_count		=	0	
 		
 	imageText (lp_x,lp_y,"Loading players...",False,True,frontimage)
 	
-	For x=0 To max_bars-1
-			rect lg_x+bar_offsetx+x*bar_pixelx,lp_y,bar_pixelx-1,bar_pixely,True
+	For Local x=0 To max_bars-1
+			DrawRect lp_x+bar_offsetx+x*bar_pixelx,lp_y,bar_pixelx-1,bar_pixely
 	Next
 	image_flip(frontimage,True)
-	Color 100,255,100
+	SetColor 100,255,100
 
-	player_count=0
-	dir=ReadDir("Player.")
+	Local player_count=0
+	Local dir:Byte Ptr=ReadDir("player/")
 	Repeat
-		name$=NextFile$(dir)
+		Local name$=NextFile$(dir)
 		If name$="" Then Exit
 		name$=Lower$(name$)
 		If (name$<>".") And (name$<>"..") And (Instr(name$,".png",1)<>0) Then
@@ -1889,166 +1907,187 @@ Function LoadAllPlayers()
 	Until player_count >= 100	
 	CloseDir(dir)
 
-	divider#				=	max_bars / Float(player_count)	
+	Local divider#				=	max_bars / Float(player_count)	
 
 
 	
-	z=0
-  dir=ReadDir("Player.")
+	Local z=0
+  dir=ReadDir("player/")
 	Repeat
-		name$=NextFile$(dir)
+		Local name$=NextFile$(dir)
 		If name$="" Then Exit
 		name$=Lower$(name$)
 		If (name$<>".") And (name$<>"..") And (Instr(name$,".png",1)<>0) Then
 		
-			bar_count = Floor((z+1) * divider +0.5)-1
-			For x = old_bar_count To bar_count
+			Local bar_count = Floor((z+1) * divider +0.5)-1
+			For Local x = old_bar_count To bar_count
 			imagerect (lp_x+bar_offsetx+x*bar_pixelx,lp_y,bar_pixelx-1,bar_pixely,True,False,True,frontimage)
 			Next
   		old_bar_count = bar_count+1
   
-			Im_Player(z) = New T_PlayerImage
-			Im_Player(z).File$=name$
+			Im_Player[z] = New T_PlayerImage
+			Im_Player[z].File$=name$
 			Name$=Upper$(Left$(name$,1))+Mid$(Name$,2,Len(name$)-5)
-			Im_Player(z).Name=name$
-			Im_Player(z).DeathAnims=20
-			If FileType("Player."+Name$+".mp3")=1 Then
-	 			Im_Player(z).DeathCry=LoadSound("Player."+name$+".mp3")
+			Im_Player[z].Name=name$
+			Im_Player[z].DeathAnims=20
+			If FileType("player/"+Name$+".ogg")=1 Then
+	 			Im_Player[z].DeathCry=LoadSound("player/"+name$+".ogg")
 			Else
-	 			Im_Player(z).DeathCry=LoadSound("Player.tele.mp3")
+	 			Im_Player[z].DeathCry=LoadSound("player/tele.ogg")
 			EndIf
 			MaxPlayerImage=z
 			z=z+1
 		EndIf
-	Until z=C_MaxPlayer
+	Until z=C_MaxPlayer-1
 	CloseDir(dir)
 
-	Color 255,255,255
+	SetColor 255,255,255
 End Function
 
 
 '------------------------------------------------------------------------------- LoadAllGraphics
 Function LoadAllGraphics()
-TFormFilter 0
+AutoImageFlags MASKEDIMAGE | FILTEREDIMAGE
 
 	
-	lg_x 						= 0
-	lg_y 						= 150
-	bar_offsetx			=	200
-	bar_pixelx			=	10
-	bar_pixely			=	20
-	max_bars				=	40
-	nr_of_graphics	=	6
-	graphics_count	=	0
-	divider#				=	max_bars / Float(nr_of_graphics)
-	old_bar_count		=	0	
+	Local lg_x 						= 0
+	Local lg_y 						= 150
+	Local bar_offsetx			=	200
+	Local bar_pixelx			=	10
+	Local bar_pixely			=	20
+	Local max_bars				=	40
+	Local nr_of_graphics	=	6
+	Local graphics_count	=	0
+	Local divider#				=	max_bars / Float(nr_of_graphics)
+	Local old_bar_count		=	0	
 	
 	imageText (lg_x,lg_y,"Loading graphics...",False,True,frontimage)
 	
-	For x=0 To max_bars-1
-			rect lg_x+bar_offsetx+x*bar_pixelx,lg_y,bar_pixelx-1,bar_pixely,True
+	For Local x=0 To max_bars-1
+			DrawRect lg_x+bar_offsetx+x*bar_pixelx,lg_y,bar_pixelx-1,bar_pixely
 	Next
 	image_flip(frontimage,True)
-	Color 100,255,100
+	SetColor 100,255,100
 
-  Im_Mouse=LoadImage("gfx\mouse.png")			' Load Mousepointer
+  Im_Mouse=LoadImage("gfx/mouse.png")			' Load Mousepointer
   graphics_count	=	 graphics_count+1
-	bar_count = Floor(graphics_count * divider +0.5)-1
-	For x = old_bar_count To bar_count
+	Local bar_count = Floor(graphics_count * divider +0.5)-1
+	For Local x = old_bar_count To bar_count
 	imagerect (lg_x+bar_offsetx+x*bar_pixelx,lg_y,bar_pixelx-1,bar_pixely,True,False,True,frontimage)
 	Next
   old_bar_count = bar_count+1
 
-	Im_TimeRamp=LoadImage("gfx\TimeRamp.png")
+	Im_TimeRamp=LoadImage("gfx/TimeRamp.png")
 	graphics_count	=	 graphics_count+1
 	bar_count = Floor(graphics_count * divider +0.5)-1
-	For x = old_bar_count To bar_count
+	For Local x = old_bar_count To bar_count
 	imagerect (lg_x+bar_offsetx+x*bar_pixelx,lg_y,bar_pixelx-1,bar_pixely,True,False,True,frontimage)
 	Next
   old_bar_count = bar_count+1
 	
-	Im_Image=LoadImage("gfx\others.png")
+	Im_Image=LoadImage("gfx/others.png")
 	graphics_count	=	 graphics_count+1
 	bar_count = Floor(graphics_count * divider +0.5)-1
-	For x = old_bar_count To bar_count
+	For Local x = old_bar_count To bar_count
 	imagerect (lg_x+bar_offsetx+x*bar_pixelx,lg_y,bar_pixelx-1,bar_pixely,True,False,True,frontimage)
 	Next
   old_bar_count = bar_count+1
 	
-	SetBuffer ImageBuffer(Im_Image)						' cut the first line/row
-	Im_Other=CreateImage(C_PlayerX,C_PlayerY,4*10,1)
-	For y=0 To 3
-		For x=0 To 9
+	SetRenderImage(CreateRenderImage(UInt(ImageHeight(Im_Image)),UInt(ImageWidth(Im_Image))))						' cut the first line/row
+	SetMaskColor 43,108,3
+	SetClsColor 43,108,3
+	Cls
+	SetColor 255,255,255
+	DrawImage(Im_Image,0,0)
+	Im_Other=CreateImage(C_PlayerX,C_PlayerY,4*10,MASKEDIMAGE)
+	For Local y=0 To 3
+		For Local x=0 To 9
 			GrabImage(Im_Other,1+(x*(C_PlayerX+1)),1+(y*(C_PlayerY+1)),x+(y*10))
 		Next
 	Next
-	SetBuffer imagebuffer(frontimage)
-	FreeImage Im_Image
-	MaskImage Im_Other,43,108,3
-	HandleImage Im_Other,26,26
+	SetClsColor 0,0,0
+	SetMaskColor 0,0,0
+	SetColor 100,255,100
+	SetRenderImage(frontimage)
+	Im_Image = Null
+	SetImageHandle Im_Other,26,26
 
-	Im_Ghost=LoadAnimImage("gfx\pghost.bmp",11,11,0,4*4) ' Load Ghostimage
+	Im_Ghost=LoadAnimImage("gfx/pghost.bmp",11,11,0,4*4) ' Load Ghostimage
 	graphics_count	=	 graphics_count+1
 	bar_count = Floor(graphics_count * divider +0.5)-1
-	For x = old_bar_count To bar_count
+	For Local x = old_bar_count To bar_count
 	imagerect (lg_x+bar_offsetx+x*bar_pixelx,lg_y,bar_pixelx-1,bar_pixely,True,False,True,frontimage)
 	Next
   old_bar_count = bar_count+1
 
 
-	Im_Image=LoadImage("gfx\disease.png")	   			' load Diseasegraphics
+	Im_Image=LoadImage("gfx/disease.png")	   			' load Diseasegraphics
 	graphics_count	=	 graphics_count+1
 	bar_count = Floor(graphics_count * divider +0.5)-1
-	For x = old_bar_count To bar_count
+	For Local x = old_bar_count To bar_count
 	imagerect (lg_x+bar_offsetx+x*bar_pixelx,lg_y,bar_pixelx-1,bar_pixely,True,False,True,frontimage)
 	Next
   old_bar_count = bar_count+1
   
-	SetBuffer ImageBuffer(Im_Image)						' cut the first line/row
-	Im_Disease=CreateImage(30,40,20,1)
-	For x=0 To 9
+	SetRenderImage(CreateRenderImage(UInt(ImageHeight(Im_Image)),UInt(ImageWidth(Im_Image))))						' cut the first line/row
+	SetMaskColor 43,108,3
+	SetClsColor 43,108,3
+	Cls
+	SetColor 255,255,255
+	DrawImage(Im_Image,0,0)
+	Im_Disease=CreateImage(30,40,20,MASKEDIMAGE)
+	For Local x=0 To 9
 		GrabImage(Im_Disease,(x*31)+1,0,x)
 		GrabImage(Im_Disease,(x*31)+1,41,10+x)
 	Next
-	SetBuffer imagebuffer(frontimage)
-	FreeImage Im_Image
-	HandleImage Im_Disease,16,16
-	MaskImage Im_Disease,43,108,3
+	SetClsColor 0,0,0
+	SetMaskColor 0,0,0
+	SetColor 100,255,100
+	SetRenderImage(frontimage)
+	Im_Image = Null
+	SetImageHandle Im_Disease,16,16
 
-	Im_Image=LoadImage("gfx\items.png")	   			' load Itemgraphics
+	Im_Image=LoadImage("gfx/items.png")	   			' load Itemgraphics
 	graphics_count	=	 graphics_count+1
 	bar_count = Floor(graphics_count * divider +0.5)-1
-	For x = old_bar_count To bar_count
+	For Local x = old_bar_count To bar_count
 	imagerect (lg_x+bar_offsetx+x*bar_pixelx,lg_y,bar_pixelx-1,bar_pixely,True,False,True,frontimage)
 	Next
   old_bar_count = bar_count+1
   
-	SetBuffer ImageBuffer(Im_Image)						' cut the first line/row
-	Im_Items=CreateImage(C_ItemX,C_ItemY,C_ItemCountX*C_ItemCountY,1)
-	For y=0 To C_ItemCountY-1
-		For x=0 To C_ItemCountX-1
+	SetRenderImage(CreateRenderImage(UInt(ImageHeight(Im_Image)),UInt(ImageWidth(Im_Image))))						' cut the first line/row
+'	SetMaskColor 19,55,51
+	SetMaskColor 43,108,3
+	SetClsColor 43,108,3
+	Cls
+	SetColor 255,255,255
+	DrawImage(Im_Image,0,0)
+	Im_Items=CreateImage(C_ItemX,C_ItemY,C_ItemCountX*C_ItemCountY,MASKEDIMAGE)
+	For Local y=0 To C_ItemCountY-1
+		For Local x=0 To C_ItemCountX-1
 			GrabImage(Im_Items,x*(C_ItemX+1)+1,y*(C_ItemY+1)+1,x+(y*C_ItemCountX))
 		Next
 	Next
-	SetBuffer imagebuffer(frontimage)
-	FreeImage Im_Image
-	HandleImage Im_Items,16,16
-'	MaskImage Im_Items,19,55,51
-	MaskImage Im_Items,43,108,3
+	SetClsColor 0,0,0
+	SetMaskColor 0,0,0
+	SetColor 100,255,100
+	SetRenderImage(frontimage)
+	Im_Image = Null
+	SetImageHandle Im_Items,16,16
 
-	Color 255,255,255
+	SetColor 255,255,255
 
 End Function
 
 '---------------------------------------------------------------------------------------
 Function RemovePlayerImages()
-	For x = 0 To C_MaxPlayers
-		Im_Player_Exists(x) = True
+	For Local x = 0 To C_MaxPlayer-1
+		Im_Player_Exists[x] = True
 	Next
-	For Player = EachIn T_Player
-		If Im_Player_Exists(Player.Image) = True
-		 	freeimage Im_Player(Player.Image).Image
-		 	Im_Player_Exists(Player.Image) = False
+	For Player = EachIn PlayerCollection
+		If Im_Player_Exists[Player.Image] = True
+		 	Im_Player[Player.Image].Image = Null
+		 	Im_Player_Exists[Player.Image] = False
 		EndIf
 	Next
 	
@@ -2057,96 +2096,114 @@ End Function
 '---------------------------------------------------------------------------------------
 Function LoadPlayerImages()
 
-	For x = 0 To C_MaxPlayers
-		Im_Player_Exists(x) = False
+	For Local x = 0 To C_MaxPlayer-1
+		Im_Player_Exists[x] = False
 	Next
 	
-	For Player = EachIn T_Player
-		If Im_Player_Exists(Player.Image) = False
-			TempImage=LoadImage("Player."+Im_Player(Player.Image).File$)
-			SetBuffer ImageBuffer(TempImage)			' cut the first line/row
-			If TempImage=0 Then
-				RuntimeError  "Player file not found :"+Im_Player(z).File$
+	SetMaskColor 43,108,3
+	SetClsColor 43,108,3
+	SetColor 255,255,255
+	For Player = EachIn PlayerCollection
+		If Im_Player_Exists[Player.Image] = False
+			Local TempImage:TImage = LoadImage("player/"+Im_Player[Player.Image].File$)
+			SetRenderImage(CreateRenderImage(UInt(ImageHeight(TempImage)),UInt(ImageWidth(TempImage))))	
+			Cls
+			DrawImage(TempImage,0,0)
+			If TempImage=Null Then
+				RuntimeError  "Player file not found :"+Im_Player[Player.Image].File$
 			EndIf
 			
-			Im_Player(Player.Image).Image=CreateImage(C_PlayerX,C_PlayerY,6*10,1)
-			For y=0 To 5
-				For x=0 To 9
-					GrabImage(Im_Player(Player.Image).Image,1+(x*(C_PlayerX+1)),1+(y*(C_PlayerY+1)),x+(y*10))
+			Im_Player[Player.Image].Image=CreateImage(C_PlayerX,C_PlayerY,6*10,MASKEDIMAGE)
+			For Local y=0 To 5
+				For Local x=0 To 9
+					GrabImage(Im_Player[Player.Image].Image,1+(x*(C_PlayerX+1)),1+(y*(C_PlayerY+1)),x+(y*10))
 				Next
 			Next
-			MaskImage Im_Player(Player.Image).Image,43,108,3
-			HandleImage Im_player(Player.Image).Image,26,26			
-	    Im_Player_Exists(Player.Image) = True
-	    SetBuffer backBuffer()
-			FreeImage TempImage
+			SetImageHandle Im_player[Player.Image].Image,26,26			
+	    Im_Player_Exists[Player.Image] = True
+	    SetRenderImage(Null)
+			TempImage = Null
 		EndIf
 	Next
-	
+	SetClsColor 0,0,0
+	SetMaskColor 0,0,0
 	
 End Function
 
 '---------------------------------------------------------------------------------------
 Function LoadMenuPlayerImages()
 	
-	Im_Player_Menu=CreateImage(C_PlayerX,C_PlayerY,MaxPlayerImage+1,1)
-	x=0
+	SetMaskColor(43,108,3)
+	Im_Player_Menu=CreateImage(C_PlayerX,C_PlayerY,MaxPlayerImage+1,MASKEDIMAGE)
+	SetClsColor 43,108,3
+	SetColor 255,255,255
+	Local x=0
 	Repeat
-		TempImage=LoadImage("Player."+Im_Player(x).File$)
-		SetBuffer ImageBuffer(TempImage)			
-		If TempImage=0 Then
-			RuntimeError  "Player file not found :"+Im_Player(x).File$
+		Local TempImage:TImage = LoadImage("player/"+Im_Player[x].File$)
+		SetRenderImage(CreateRenderImage(UInt(ImageHeight(TempImage)),UInt(ImageWidth(TempImage))))
+		Cls
+		DrawImage(TempImage,0,0)
+		If TempImage=Null Then
+			RuntimeError  "Player file not found :"+Im_Player[x].File$
 		EndIf
 		GrabImage Im_Player_Menu,1,1,x
-		SetBuffer backBuffer()
-		FreeImage TempImage
+		SetRenderImage(Null)
+		TempImage = Null
 		x=x+1
 	Until x > MaxPlayerImage
-	MaskImage Im_Player_Menu,43,108,3
-	HandleImage Im_Player_Menu,26,26	
-	
+	SetImageHandle Im_Player_Menu,26,26	
+	SetClsColor 0,0,0
+	SetMaskColor 0,0,0
 	
 End Function
 
 
 '------------------------------------------------------------------------------------ LoadSample
-Function LoadSample(Nr,Name$)
+Function LoadSample(Nr,Name$,Loop)
 'DebugLog "loading sample "+nr+":"+Name$
 	If Nr=0 Then
-		File=ReadFile(name$)
-		SeekFile(File,24+4)
-		WavPitch(Nr)=ReadByte(File) + ( ReadByte(File) * 256)
+		Local File:TStream=ReadFile(name$)
+		SeekStream(File,24+4)
+		WavPitch[Nr]=ReadByte(File) + ( ReadByte(File) * 256)
 		CloseFile File
 	EndIf
-'DebugLog "loading sample "+nr+":"+Name$+" @ "+WavPitch(Nr)
-	Wav(Nr)=LoadSound(name$)
+'DebugLog "loading sample "+nr+":"+Name$+" @ "+WavPitch[Nr]
+	Local flags = 0
+	if Loop flags = SOUND_LOOP
+	Wav[Nr]=LoadSound(name$,flags)
+	if Wav[Nr]<>Null Then
+		wav_id[Nr]=AllocChannel()
+		CueSound(Wav[Nr], wav_id[Nr])
+	EndIf
 End Function
 
 
 '--------------------------------------------------------------------------------------- PlayWav
 Function PlayWav(Nr,Pitch,Pan#)
-	If Wav(Nr)=0 Then Return
+	If Wav[Nr]=Null Then Return
 	
 	If Net_Type=2 Then										' Host?
-		dat$=Nr								' build NetString
+		Local dat$=Nr								' build NetString
 		SendNetMsg(55,dat$,Net_MyNetID,0,True)
 	EndIf   	
 	
 	If Pan<>0 Then Pan=(Pan-400+C_OffX)/400
-'	If Pitch<>0 Then
-'		SoundPitch Wav(Nr), Pitch * (2 * WavPitch(Nr)) /100
-'	EndIf
-	If Pan<>0 Then
-		SoundPan Wav(Nr),Pan
+	wav_id[Nr] = AllocChannel()
+	CueSound(Wav[Nr], wav_id[Nr])
+	If Pitch<>0 Then
+		SetChannelRate(wav_id[Nr],Pitch * (2 * WavPitch[Nr]) /100)
 	EndIf
-	wav_id(Nr)= PlaySound (Wav(Nr))
+	If Pan<>0 Then
+		SetChannelPan(wav_id[Nr],Pan)
+	EndIf
+	ResumeChannel(wav_id[Nr])
 End Function
 
 
 '--------------------------------------------------------------------------------------- StopAllSounds
 Function StopAllSounds()
-	For x = 0 To C_MaxSounds
-		If wav_id(x)<>0 Then StopChannel wav_id(x)
+	For Local x = 0 To C_MaxSounds-1
+		If wav_id[x]<>Null Then StopChannel wav_id[x]
 	Next
 End Function
 
@@ -2169,61 +2226,62 @@ Function LoadAllSounds()
 '	MaxMusic=MaxMusic - 1
 '	CloseFile(File)
 
-	dir=ReadDir("music\ingame\")
+	Local dir:Byte Ptr=ReadDir("music/ingame/")
 	Repeat
-		name$=NextFile$(dir)
+		Local name$=NextFile$(dir)
 		If name$="" Then Exit
 		name$=Lower$(name$)
-		If (name$<>".") And (name$<>"..") And ( (Instr(name$,".wav",1)<>0) Or (Instr(name$,".mp3",1)<>0) )  Then
+		If (name$<>".") And (name$<>"..") And ( (Instr(name$,".wav",1)<>0) Or (Instr(name$,".ogg",1)<>0) )  Then
 			'DebugLog name$
-			MusicFile$(MaxMusic)=Name$
+			MusicFile$[MaxMusic]=Name$
 			MaxMusic=MaxMusic+1
 		EndIf
 	Until MaxMusic >= 100
 	CloseDir(dir)
 
-  Color 100,255,100
+  SetColor 100,255,100
+  Local outtext$
   If MaxMusic = 1
 		outtext$ = " file"
   Else
 		outtext$ = " files"
   EndIf
 	imageText (200,50,MaxMusic + outtext$,False,True, frontimage)
-	Color 255,255,255
+	SetColor 255,255,255
 
 	If test_Terminal Then Return
 'Return
 
 
 
-	ls_x 						= 0
-	ls_y 						= 100
-	bar_offsetx			=	200
-	bar_pixelx			=	10
-	bar_pixely			=	20
-	max_bars				=	40
-	nr_of_sounds		=	69
-	bar_count				=	0
-	sound_count			=	0
-	divider#				=	max_bars / Float(nr_of_sounds)
+	Local ls_x 						= 0
+	Local ls_y 						= 100
+	Local bar_offsetx			=	200
+	Local bar_pixelx			=	10
+	Local bar_pixely			=	20
+	Local max_bars				=	40
+	Local nr_of_sounds		=	69
+	Local bar_count				=	0
+	Local sound_count			=	0
+	Local divider#				=	max_bars / Float(nr_of_sounds)
 	
 	imageText (ls_x,ls_y,"Loading sounds...",False, True,frontimage)
 	
-	For x=0 To max_bars-1
-			rect ls_x+bar_offsetx+x*bar_pixelx,ls_y,bar_pixelx-1,bar_pixely,True
+	For Local x=0 To max_bars-1
+			DrawRect ls_x+bar_offsetx+x*bar_pixelx,ls_y,bar_pixelx-1,bar_pixely
 	Next
 	image_flip(frontimage,True)
-	Color 100,255,100
+	SetColor 100,255,100
 
-	File=ReadFile("data\Sound.txt")
+	Local File:TStream=ReadFile("data/Sound.txt")
 		
-	sound_nr=1
-	SeekFile(file,0)
-	name$=ReadLine$(File)
+	Local sound_nr=1
+	SeekStream(file,0)
+	Local name$=ReadLine$(File)
 	Repeat
 		name$=ReadLine$(File)
-		If Left$(name$,1)<>"'" Then
-			LoadSample(sound_nr,"sfx\"+name$)
+		If Left$(name$,1)<>";" Then
+			LoadSample(sound_nr,"sfx/"+name$,False)
 			name$=ReadLine$(File)
 			sound_count = sound_count+1
 			
@@ -2232,10 +2290,10 @@ Function LoadAllSounds()
 				
 		EndIf
 		sound_nr = sound_nr + 1		
-	Until (Eof(File)) Or (sound_nr=100) Or (name$="'!END!")
+	Until (Eof(File)) Or (sound_nr=100) Or (name$=";!END!")
 	CloseFile(File)
 
-	Color 255,255,255
+	SetColor 255,255,255
 
 End Function
 
@@ -2249,14 +2307,14 @@ End Function
 '    	For yy = 0 To 9
 '        	rgb1% = ReadPixelFast(xx,yy,ImageBuffer(image,frame))
             'If (rgb1% <> 2845669.0) And (rbg1%<>2845443.0) Then
-'			r1% = ((rgb1 And 16711680) Shr 16)
-'			g1% = ((rgb1 And 65280) Shr 8)
-'			b1% = (rgb1 And 255)
+'			r1% = ((rgb1 & $FF000000) Shr 16)
+'			g1% = ((rgb1 & $FF00) Shr 8)
+'			b1% = (rgb1 & $FF)
 '			If (g1%<>108) And (g1%<>107) Then
 				'rgb2% = ReadPixelFast(xx + x-5, yy + y, BackBuffer())
-				'r2% = ((rgb2 And 16711680) Shr 16)
-				'g2% = ((rgb2 And 65280) Shr 8)
-				'b2% = (rgb2 And 255)
+				'r2% = ((rgb2 & $FF000000) Shr 16)
+				'g2% = ((rgb2 & $FF00) Shr 8)
+				'b2% = (rgb2 & $FF)
 				'r3 = r1%*alpha# + r2%*nalpha#
 				'g3 = g1%*alpha# + g2%*nalpha#
 				'b3 = b1%*alpha# + b2%*nalpha#
@@ -2283,13 +2341,13 @@ End Function
 '			If x=0 And y=0
 '				rgb=ReadPixelFast(0,y)
 '				kr=rgb Shr 16
-'				kg=(rgb Shr 8) And $ff
-'				kb=rgb And $ff
+'				kg=(rgb Shr 8) & $ff
+'				kb=rgb & $ff
 '			Else
 '				rgb=ReadPixelFast(x,y)
 '				r=(rgb Shr 16) Xor ((x+kr) Mod 256)
-'				g=((rgb Shr 8) And $ff) Xor kg
-'				b=(rgb And $ff) Xor ((y+kb) Mod 256)
+'				g=((rgb Shr 8) & $ff) Xor kg
+'				b=(rgb & $ff) Xor ((y+kb) Mod 256)
 '				kr=(kr+key1) Mod 255
 '				kg=(kg+key2) Mod 255
 '				kb=(kb+key3) Mod 255
@@ -2370,46 +2428,50 @@ End Function
 'End Function
 
 '-----------------------------------------------------------------------------------------------
-Function imagetext(xpos,ypos,outtext$,clearscreen,vsync,image)
+Function imagetext(xpos,ypos,outtext$,clearscreen,vsync,image:TRenderImage)
 
-	oldbuffer = SetBuffer (ImageBuffer(image))
+	SetRenderImage(image)
 	
 	If clearscreen Then Cls
 	     	
-	text xpos,ypos,outtext$
+	DrawText outtext$,xpos,ypos
 
 	image_flip(image,vsync)
 	
-	setbuffer oldbuffer
+	SetRenderImage(image) 'setbuffer oldbuffer
 	
 End Function
 
 
 '-----------------------------------------------------------------------------------------------
-Function imagerect(xpos,ypos,width, hight,fill,clearscreen,vsync,image)
+Function imagerect(xpos,ypos,width, hight,fill,clearscreen,vsync,image:TRenderImage)
 
-	oldbuffer = SetBuffer (ImageBuffer(image))
+	SetRenderImage(image)
 	
 	If clearscreen Then Cls
 	
-	rect xpos,ypos,width,hight,fill
+	If fill
+		DrawRect xpos,ypos,width,hight
+	Else
+		DrawRectFrame xpos,ypos,width,hight
+	EndIf
 
 	image_flip(image,vsync)
 	
-	setbuffer oldbuffer
+	SetRenderImage(image) 'setbuffer oldbuffer
 	
 End Function
 
 '-----------------------------------------------------------------------------------------------
-Function image_flip(image,vsync)
+Function image_flip(image:TRenderImage,vsync)
 
-	oldbuffer = SetBuffer (BackBuffer())
-	
-	drawBlock image,0,0
+	SetRenderImage Null
+
+	DrawBlock image,0,0
 	
 	Flip vsync
 	
-	setbuffer oldbuffer
+	SetRenderImage(image) 'setbuffer oldbuffer
 	
 End Function
 
@@ -2420,26 +2482,26 @@ End Function
 Function PixelSwarmInit(nr,xstart,ystart,startsteps#=25,flashrgb=$ffffffff,kind=0,brightness#=0.5,screenw=800,screenh=600,state=0)
 
 	PixelSwarmSetState(nr,"destroy")
-	swarm(nr) = New swarmdata
-	swarm(nr).kind           = kind
-	swarm(nr).state          = state
-	swarm(nr).counter        = startsteps
-	swarm(nr).maxbrightness# = brightness#
-	swarm(nr).screenw        = screenw
-	swarm(nr).screenh        = screenh
+	swarm[nr] = New swarmdata
+	swarm[nr].kind           = kind
+	swarm[nr].state          = state
+	swarm[nr].counter        = startsteps
+	swarm[nr].maxbrightness# = brightness#
+	swarm[nr].screenw        = screenw
+	swarm[nr].screenh        = screenh
 	
-	lockbuffer backbuffer()
+	Local screenPix:TPixmap = GrabPixmap(0, 0, GraphicsWidth(), GraphicsHeight())
 	
-	k=2
+	Local k=2
 	If (kind <> 2) Then k=5
-	i=0
+	Local i=0
 	While (i < screenw)
-		j=0
+		Local j=0
 		While (j < screenh)
 		
-			rgb= readpixelfast (i,j)
+			Local rgb= screenPix.ReadPixel(i,j)
 			If (rgb <> $ff000000) Then
-				pixel.pixeldata = New pixeldata
+				Local pixel:pixeldata = New pixeldata
 				pixel.nr             = nr
 				If (kind = 2)
 					pixel.xpos           = i
@@ -2459,15 +2521,15 @@ Function PixelSwarmInit(nr,xstart,ystart,startsteps#=25,flashrgb=$ffffffff,kind=
 				pixel.sinfreq#       = Rnd(3,15)
 				pixel.brightness#    = Rnd(brightness#)
 	      pixel.brightnessdir# = Rnd(0.03,0.05)*((-1)^Rand(1,2))
-				pixel.r              = (rgb Shr 16) And $FF
-				pixel.g              = (rgb Shr 8)  And $FF	
-				pixel.b              =  rgb         And $FF
+				pixel.r              = (rgb Shr 16) & $FF
+				pixel.g              = (rgb Shr 8)  & $FF	
+				pixel.b              =  rgb         & $FF
+				pixeldataCollection.AddLast(pixel)
 			EndIf
 			j=j+k
 		Wend
 		i=i+k
  	Wend
-	unlockbuffer backbuffer()
 		
 End Function
 
@@ -2476,39 +2538,39 @@ End Function
 '-----------------------------------------------------------------------------------------------
 Function PixelSwarmUpdate()
 
-	lockbuffer backbuffer()
+	Local screenPix:TPixmap = GrabPixmap(0, 0, GraphicsWidth(), GraphicsHeight())
 		
-		nr =100
-		For pixel.pixeldata = EachIn pixeldata			
-			If swarm(pixel.nr).state<>0
-				If swarm(pixel.nr).state=1 And swarm(pixel.nr).kind <> 2
+		Local nr =100
+		For Local pixel:pixeldata = EachIn pixeldataCollection
+			If swarm[pixel.nr].state<>0
+				If swarm[pixel.nr].state=1 And swarm[pixel.nr].kind <> 2
 			  	If pixel.nr<>nr
-						swarm(pixel.nr).counter = swarm(pixel.nr).counter-1
+						swarm[pixel.nr].counter = swarm[pixel.nr].counter-1
 						nr=pixel.nr
-						If swarm(pixel.nr).counter = 0	
-							swarm(pixel.nr).state=2
+						If swarm[pixel.nr].counter = 0	
+							swarm[pixel.nr].state=2
 			  		EndIf
 					EndIf
 			 	EndIf
 			 	
-			  If swarm(pixel.nr).kind=1 Or swarm(pixel.nr).state=1
+			  If swarm[pixel.nr].kind=1 Or swarm[pixel.nr].state=1
 			  	pixel.xpos = pixel.xpos+pixel.xspeed
 					pixel.ypos = pixel.ypos+pixel.yspeed
-					If swarm(pixel.nr).kind=2
+					If swarm[pixel.nr].kind=2
 						pixel.yspeed = pixel.yspeed+0.1
 					EndIf
 				EndIf
 				
 				
 				pixel.brightness#       = pixel.brightness#+pixel.brightnessdir#
-				If pixel.brightness#    > swarm(pixel.nr).maxbrightness# Then
-					pixel.brightness#     = swarm(pixel.nr).maxbrightness#
+				If pixel.brightness#    > swarm[pixel.nr].maxbrightness# Then
+					pixel.brightness#     = swarm[pixel.nr].maxbrightness#
 					pixel.brightnessdir#  = -Rnd(0.03,0.05)
-				ElseIf (swarm(pixel.nr).kind = 2 And pixel.brightness#< 0.06) Or (pixel.brightness#< -0.06) Then
+				ElseIf (swarm[pixel.nr].kind = 2 And pixel.brightness#< 0.06) Or (pixel.brightness#< -0.06) Then
 					pixel.brightnessdir#  = Rnd(0.03,0.05)
 				EndIf
 				
-				BigStar=False	
+				Local BigStar=False	
 				If pixel.brightness# <0
 					If Rand(5)=3
 						BigStar=True
@@ -2518,7 +2580,7 @@ Function PixelSwarmUpdate()
 					EndIf
 				Else
 					pixel.rgb = $ff000000
-					cl = pixel.r*pixel.brightness#
+					Local cl = pixel.r*pixel.brightness#
 					cl = cl Shl 16
 					pixel.rgb = pixel.rgb + cl
 					cl = pixel.g*pixel.brightness#
@@ -2530,43 +2592,43 @@ Function PixelSwarmUpdate()
 				
 				pixel.sinangle=pixel.sinangle+1
 
-				xpos = pixel.xpos
-				ypos = pixel.ypos
-        If (swarm(pixel.nr).kind <> 2)
+				Local xpos = pixel.xpos
+				Local ypos = pixel.ypos
+        If (swarm[pixel.nr].kind <> 2)
         	xpos = xpos+3*Sin(pixel.sinfreq*pixel.sinangle)+Sin(pixel.sinfreq*2*pixel.sinangle)
           ypos = ypos+3*Sin(pixel.sinfreq*1.5*pixel.sinangle)+Sin(pixel.sinfreq*3*pixel.sinangle)
         EndIf
 
-				If xpos>swarm(pixel.nr).screenw-4 Or xpos<3 Or ypos>swarm(pixel.nr).screenh-4 Or ypos<3
-					Delete pixel.pixeldata
+				If xpos>swarm[pixel.nr].screenw-4 Or xpos<3 Or ypos>swarm[pixel.nr].screenh-4 Or ypos<3
+					pixeldataCollection.Remove(pixel,False,False)
 				Else
 				
-					writepixelfast xpos+0,ypos+0,pixel.rgb
-					writepixelfast xpos+1,ypos+0,pixel.rgb
-					writepixelfast xpos-1,ypos+0,pixel.rgb
-					If (swarm(pixel.nr).kind <> 2)
-						writepixelfast xpos+0,ypos+1,pixel.rgb
-						writepixelfast xpos+0,ypos-1,pixel.rgb
+					screenPix.WritePixel xpos+0,ypos+0,pixel.rgb
+					screenPix.WritePixel xpos+1,ypos+0,pixel.rgb
+					screenPix.WritePixel xpos-1,ypos+0,pixel.rgb
+					If (swarm[pixel.nr].kind <> 2)
+						screenPix.WritePixel xpos+0,ypos+1,pixel.rgb
+						screenPix.WritePixel xpos+0,ypos-1,pixel.rgb
 					EndIf
 					If BigStar
-						writepixelfast xpos-2,ypos+0,pixel.rgb
-						writepixelfast xpos+2,ypos+0,pixel.rgb
-						writepixelfast xpos+0,ypos+2,pixel.rgb
-						writepixelfast xpos+0,ypos-2,pixel.rgb
-						writepixelfast xpos+1,ypos+1,pixel.rgb
-						writepixelfast xpos+1,ypos-1,pixel.rgb
-						writepixelfast xpos-1,ypos+1,pixel.rgb
-						writepixelfast xpos-1,ypos-1,pixel.rgb
-						writepixelfast xpos-3,ypos+0,pixel.rgb
-						writepixelfast xpos+3,ypos+0,pixel.rgb
-						writepixelfast xpos+0,ypos+3,pixel.rgb
-						writepixelfast xpos+0,ypos-3,pixel.rgb
+						screenPix.WritePixel xpos-2,ypos+0,pixel.rgb
+						screenPix.WritePixel xpos+2,ypos+0,pixel.rgb
+						screenPix.WritePixel xpos+0,ypos+2,pixel.rgb
+						screenPix.WritePixel xpos+0,ypos-2,pixel.rgb
+						screenPix.WritePixel xpos+1,ypos+1,pixel.rgb
+						screenPix.WritePixel xpos+1,ypos-1,pixel.rgb
+						screenPix.WritePixel xpos-1,ypos+1,pixel.rgb
+						screenPix.WritePixel xpos-1,ypos-1,pixel.rgb
+						screenPix.WritePixel xpos-3,ypos+0,pixel.rgb
+						screenPix.WritePixel xpos+3,ypos+0,pixel.rgb
+						screenPix.WritePixel xpos+0,ypos+3,pixel.rgb
+						screenPix.WritePixel xpos+0,ypos-3,pixel.rgb
 					EndIf
 				EndIf
 			EndIf
 		Next
 				
-		unlockbuffer backbuffer()
+		DrawPixmap(screenPix, 0, 0)
 
 End Function
 
@@ -2580,28 +2642,26 @@ Function PixelSwarmSetState(nr,Method_$="activate1")
 'swarm löschen, wenn alle pixel außerhalb
 	Select Method_$
 		Case "destroy"
-			For pixel.pixeldata = EachIn pixeldata
+			For Local pixel:pixeldata = EachIn pixeldataCollection
 				If pixel.nr = nr
-					Delete pixel.pixeldata
+					pixeldataCollection.Remove(pixel,False,False)
 				EndIf
 			Next
-			Delete swarm.swarmdata(nr)
+			swarm[nr] = Null
 			
 		Case "destroyall"
-	  	For pixel.pixeldata = EachIn pixeldata
-				Delete pixel.pixeldata
-			Next
-			For i=0 To CMAXSWARMS-1
-				If swarm(i) <> Null Then	Delete swarm.swarmdata(i)
+			pixeldataCollection.Clear()
+			For Local i=0 To CMAXSWARMS-1
+				If swarm[i] <> Null Then	swarm[i] = Null
 			Next
 			
 		Case "explode"
-			swarm(nr).state = 1
-			For pixel.pixeldata = EachIn pixeldata
+			swarm[nr].state = 1
+			For Local pixel:pixeldata = EachIn pixeldataCollection
 				If pixel.nr = nr
-					If swarm(nr).kind <> 2
+					If swarm[nr].kind <> 2
 						If Abs(pixel.xspeed) < 0.1 And Abs(pixel.yspeed) < 0.1
-							Delete pixel.pixeldata
+							pixeldataCollection.Remove(pixel,False,False)
 						EndIf
 					Else
 						pixel.xspeed = Rnd(-3,3)
@@ -2611,20 +2671,20 @@ Function PixelSwarmSetState(nr,Method_$="activate1")
 			Next
 		
 		Case "explodeall"
-			For i=0 To CMAXSWARMS-1
-				If swarm(i) <> Null Then	swarm(i).kind = 1
+			For Local i=0 To CMAXSWARMS-1
+				If swarm[i] <> Null Then	swarm[i].kind = 1
 			Next
-			For pixel.pixeldata = EachIn pixeldata
+			For Local pixel:pixeldata = EachIn pixeldataCollection
 				If Abs(pixel.xspeed) < 0.1 And Abs(pixel.yspeed) < 0.1
-					Delete pixel.pixeldata
+					pixeldataCollection.Remove(pixel,False,False)
 				EndIf
 			Next
 		
 		Case "activate1"
-			swarm(nr).state = 1
+			swarm[nr].state = 1
 			
 		Case "activate2"
-			swarm(nr).state = 2
+			swarm[nr].state = 2
 	End Select
 	
 End Function
@@ -2632,7 +2692,7 @@ End Function
 
 '-----------------------------------------------------------------------------------------------
 Function UpdateSwarms(time)
-	x=MilliSecs()	
+	Local x=MilliSecs()	
 	Repeat
 		Cls
 		PixelSwarmUpdate()
@@ -2645,11 +2705,12 @@ End Function
 
 '-----------------------------------------------------------------------------------------------
 Function starfield_init()
-	For i=0 To 10000
-		starfield.star = New star
+	For Local i=0 To 10000
+		Local starfield:star = New star
 		starfield.xpos = Rnd(-10000,10000)
 		starfield.ypos = Rnd(-10000,10000)
 		starfield.zpos = Rnd(1,30)
+		starCollection.AddLast(starfield)
 	Next
 End Function
 
@@ -2657,30 +2718,30 @@ End Function
 
 '-----------------------------------------------------------------------------------------------
 Function starfield_update()
-	LockBuffer BackBuffer
+	Local screenPix:TPixmap = GrabPixmap(0, 0, GraphicsWidth(), GraphicsHeight())
 			
-	For starfield.star = EachIn star	
-		col  = starfield_calc_color(320,starfield.zpos)
-		col2 = starfield_calc_color(200,starfield.zpos)
-		col3 = starfield_calc_color(150,starfield.zpos)
-		col4 = starfield_calc_color(100,starfield.zpos)
+	For Local starfield:star = EachIn starCollection	
+		Local col  = starfield_calc_color(320,starfield.zpos)
+		Local col2 = starfield_calc_color(200,starfield.zpos)
+		Local col3 = starfield_calc_color(150,starfield.zpos)
+		Local col4 = starfield_calc_color(100,starfield.zpos)
 
-		xpos = (starfield.xpos*Sin(starfield_angle)+starfield.ypos*Cos(starfield_angle))/starfield.zpos+C_HalfScreenX
-		ypos = (starfield.ypos*Sin(starfield_angle)-starfield.xpos*Cos(starfield_angle))/starfield.zpos+C_HalfScreenY
+		Local xpos = (starfield.xpos*Sin(starfield_angle)+starfield.ypos*Cos(starfield_angle))/starfield.zpos+C_HalfScreenX
+		Local ypos = (starfield.ypos*Sin(starfield_angle)-starfield.xpos*Cos(starfield_angle))/starfield.zpos+C_HalfScreenY
 		
-		drawpixel(xpos+0,ypos+0,col)
-		drawpixel(xpos+1,ypos+0,col2)
-		drawpixel(xpos-1,ypos+0,col2)
-		drawpixel(xpos+0,ypos+1,col2)
-		drawpixel(xpos+0,ypos-1,col2)
-		drawpixel(xpos+1,ypos-1,col3)
-		drawpixel(xpos+1,ypos+1,col3)
-		drawpixel(xpos-1,ypos-1,col3)
-		drawpixel(xpos-1,ypos+1,col3)
-		drawpixel(xpos+2,ypos+0,col4)
-		drawpixel(xpos-2,ypos+0,col4)
-		drawpixel(xpos+0,ypos+2,col4)
-		drawpixel(xpos+0,ypos-2,col4)
+		drawpixel(screenPix,xpos+0,ypos+0,col)
+		drawpixel(screenPix,xpos+1,ypos+0,col2)
+		drawpixel(screenPix,xpos-1,ypos+0,col2)
+		drawpixel(screenPix,xpos+0,ypos+1,col2)
+		drawpixel(screenPix,xpos+0,ypos-1,col2)
+		drawpixel(screenPix,xpos+1,ypos-1,col3)
+		drawpixel(screenPix,xpos+1,ypos+1,col3)
+		drawpixel(screenPix,xpos-1,ypos-1,col3)
+		drawpixel(screenPix,xpos-1,ypos+1,col3)
+		drawpixel(screenPix,xpos+2,ypos+0,col4)
+		drawpixel(screenPix,xpos-2,ypos+0,col4)
+		drawpixel(screenPix,xpos+0,ypos+2,col4)
+		drawpixel(screenPix,xpos+0,ypos-2,col4)
 		
 		
 		starfield.zpos = starfield.zpos-0.05
@@ -2694,19 +2755,20 @@ Function starfield_update()
   
   If Rand(30)=10
 
-  	star.shooting_star = New shooting_star
+  	Local star:shooting_star = New shooting_star
   	star.xpos=Rand(C_ScreenX)
   	star.ypos=Rand(C_ScreenY)
   	star.xspeed=Rnd(-5,5)
   	star.yspeed=Rnd(-5,5)
   	star.speed_angle=Rnd(-3,3)
   	star.lifetime = Rand(20,40)
+	shooting_starCollection.AddLast(star)
 	EndIf
 	
-	For star.shooting_star = EachIn shooting_star
+	For Local star:shooting_star = EachIn shooting_starCollection
 		star.lifetime = star.lifetime-1
 		If star.lifetime = 0
-			Delete star.shooting_star
+			shooting_starCollection.Remove(star,False,False)
 		Else
 		  star.xpos=star.xpos+star.xspeed
 		  star.ypos=star.ypos+star.yspeed
@@ -2720,68 +2782,64 @@ Function starfield_update()
 		  Else
 		  	star.yspeed=star.yspeed-0.2
 		  EndIf
-		  xspeed#=Cos(star.speed_angle)*star.xspeed+Sin(star.speed_angle)*star.yspeed
-		  yspeed#=Cos(star.speed_angle)*star.yspeed-Sin(star.speed_angle)*star.xspeed
+		  Local xspeed#=Cos(star.speed_angle)*star.xspeed+Sin(star.speed_angle)*star.yspeed
+		  Local yspeed#=Cos(star.speed_angle)*star.yspeed-Sin(star.speed_angle)*star.xspeed
 
 		  star.xspeed=xspeed
 		  star.yspeed=yspeed
 		
-		  col  = starfield_calc_color(300,star.lifetime*0.6)
-			col2 = starfield_calc_color(250,star.lifetime*0.6)
-			col3 = starfield_calc_color(200,star.lifetime*0.6)
-			col4 = starfield_calc_color(150,star.lifetime*0.6)
+		  Local col  = starfield_calc_color(300,star.lifetime*0.6)
+			Local col2 = starfield_calc_color(250,star.lifetime*0.6)
+			Local col3 = starfield_calc_color(200,star.lifetime*0.6)
+			Local col4 = starfield_calc_color(150,star.lifetime*0.6)
 		
-			drawpixel(star.xpos+0,star.ypos+0,col)
-			drawpixel(star.xpos+1,star.ypos+0,col)
-			drawpixel(star.xpos+2,star.ypos+0,col3)
-			drawpixel(star.xpos+3,star.ypos+0,col4)
-			drawpixel(star.xpos-1,star.ypos+0,col)
-			drawpixel(star.xpos-2,star.ypos+0,col3)
-			drawpixel(star.xpos-3,star.ypos+0,col4)
-			drawpixel(star.xpos+0,star.ypos+1,col)
-			drawpixel(star.xpos+1,star.ypos+1,col2)
-			drawpixel(star.xpos-1,star.ypos+1,col2)
-			drawpixel(star.xpos+0,star.ypos-1,col)
-			drawpixel(star.xpos+1,star.ypos-1,col2)
-			drawpixel(star.xpos-1,star.ypos-1,col2)
-      drawpixel(star.xpos+0,star.ypos+2,col3)
-      drawpixel(star.xpos+0,star.ypos+3,col4)
-      drawpixel(star.xpos+0,star.ypos-2,col3)
-      drawpixel(star.xpos+0,star.ypos-3,col4)
+			drawpixel(screenPix,Int(star.xpos+0),Int(star.ypos+0),col)
+			drawpixel(screenPix,Int(star.xpos+1),Int(star.ypos+0),col)
+			drawpixel(screenPix,Int(star.xpos+2),Int(star.ypos+0),col3)
+			drawpixel(screenPix,Int(star.xpos+3),Int(star.ypos+0),col4)
+			drawpixel(screenPix,Int(star.xpos-1),Int(star.ypos+0),col)
+			drawpixel(screenPix,Int(star.xpos-2),Int(star.ypos+0),col3)
+			drawpixel(screenPix,Int(star.xpos-3),Int(star.ypos+0),col4)
+			drawpixel(screenPix,Int(star.xpos+0),Int(star.ypos+1),col)
+			drawpixel(screenPix,Int(star.xpos+1),Int(star.ypos+1),col2)
+			drawpixel(screenPix,Int(star.xpos-1),Int(star.ypos+1),col2)
+			drawpixel(screenPix,Int(star.xpos+0),Int(star.ypos-1),col)
+			drawpixel(screenPix,Int(star.xpos+1),Int(star.ypos-1),col2)
+			drawpixel(screenPix,Int(star.xpos-1),Int(star.ypos-1),col2)
+      drawpixel(screenPix,Int(star.xpos+0),Int(star.ypos+2),col3)
+      drawpixel(screenPix,Int(star.xpos+0),Int(star.ypos+3),col4)
+      drawpixel(screenPix,Int(star.xpos+0),Int(star.ypos-2),col3)
+      drawpixel(screenPix,Int(star.xpos+0),Int(star.ypos-3),col4)
 
 		EndIf		
 	Next
 	
-	UnlockBuffer BackBuffer
+	DrawPixmap(screenPix, 0, 0)
 End Function
 	
 	
 	
 '-----------------------------------------------------------------------------------------------	
 Function starfield_destroy()
-	For starfield.star = EachIn star
-		Delete starfield.star
-	Next
-	For star.shooting_star = EachIn shooting_star
-		Delete star.shooting_star
-	Next
+	starCollection.Clear()
+	shooting_starCollection.Clear()
 End Function	
 	
 	
 	
 	
 '-----------------------------------------------------------------------------------------------	
-Function drawpixel(xpos,ypos,col)
+Function drawpixel(screenPix:TPixmap,xpos,ypos,col)
 	If xpos>=0 And xpos<C_ScreenX And ypos>=0 And ypos<C_ScreenY And col>$FF222222
-		WritePixelFast xpos,ypos,col
+		WritePixel screenPix,xpos,ypos,col
 	End If
 End Function
 
 
 
 '-----------------------------------------------------------------------------------------------
-Function starfield_calc_color(offset,zpos)
-	col  = -10*zpos+offset
+Function starfield_calc_color(offset,zpos#)
+	Local col  = -10*zpos+offset
 	If col  > 255 Then
 		col = 255
 	ElseIf col < 0 Then
@@ -2796,7 +2854,7 @@ End Function
 
 Function GetInputAscii$(Name$)
 
-	i=0
+	Local i=0
 If Right(Name$,5)="RIGHT"
 	i=1
 Else If Right(Name$,2)="UP"
@@ -2809,222 +2867,225 @@ Else If Right(Name$,5)="PAUSE"
 	i=5	
 EndIf
 			
-j=Mid(Name$,9,1)
+Local j=Int(Mid(Name$,9,1))
 
-tmp = InpDeviceCode((j-1)*6+i,1)
+Local tmp = InpDeviceCode[(j-1)*6+i,1]
+Local txt$
 
 'Keyboard
 If B_PlayerDevice = 0
-	
 	Select tmp
 	
-	Case 2
+	Case KEY_1
 	txt$="1"
-	Case 3
+	Case KEY_2
 	txt$="2"
-	Case 4
+	Case KEY_3
 	txt$="3"
-	Case 5
+	Case KEY_4
 	txt$="4"
-	Case 6
+	Case KEY_5
 	txt$="5"
-	Case 7
+	Case KEY_6
 	txt$="6"
-	Case 8
+	Case KEY_7
 	txt$="7"
-	Case 9
+	Case KEY_8
 	txt$="8"
-	Case 10
+	Case KEY_8
 	txt$="9"	
-	Case 11
+	Case KEY_0
 	txt$="0"	
-	Case 12
+	Case KEY_MINUS
 	txt$="ß"	
-	Case 13
+	Case KEY_EQUALS
 	txt$="´"
-	Case 14
+	Case KEY_BACKSPACE
 	txt$="Backspace"
-	Case 15
+	Case KEY_TAB
 	txt$="Tabulator"
-	Case 16
+	Case KEY_Q
 	txt$="Q"
-	Case 17
+	Case KEY_W
 	txt$="W"
-	Case 18
+	Case KEY_E
 	txt$="E"
-	Case 19
+	Case KEY_R
 	txt$="R"
-	Case 20
+	Case KEY_T
 	txt$="T"
-	Case 21
+	Case KEY_Y
 	txt$="Z"	
-	Case 22
+	Case KEY_U
 	txt$="U"	
-	Case 23
+	Case KEY_I
 	txt$="I"	
-	Case 24
+	Case KEY_O
 	txt$="O"
-	Case 25
+	Case KEY_P
 	txt$="P"
-	Case 26
+	Case KEY_OPENBRACKET
 	txt$="Ü"
-	Case 27
+	Case KEY_CLOSEBRACKET
 	txt$="+"
-	Case 28
+	Case KEY_RETURN
 	txt$="Enter"
-	Case 29
+	Case KEY_LCONTROL
 	txt$="CTRL LEFT"
-	Case 30
+	Case KEY_A
 	txt$="A"
-	Case 31
+	Case KEY_S
 	txt$="S"	
-	Case 32
+	Case KEY_D
 	txt$="D"	
-	Case 33
+	Case KEY_F
 	txt$="F"		
-	Case 34
+	Case KEY_G
 	txt$="G"
-	Case 35
+	Case KEY_H
 	txt$="H"
-	Case 36
+	Case KEY_J
 	txt$="J"
-	Case 37
+	Case KEY_K
 	txt$="K"
-	Case 38
+	Case KEY_L
 	txt$="L"
-	Case 39
+	Case KEY_SEMICOLON
 	txt$="Ö"
-	Case 40
+	Case KEY_QUOTES
 	txt$="Ä"
-	Case 41
-	txt$="^"	
-	Case 42
+'	Case 41
+'	txt$="^"	
+	Case KEY_LSHIFT
 	txt$="Shift Left"	
-	Case 43
-	txt$="#"
-	Case 44
+'	Case 43
+'	txt$="#"
+	Case KEY_Z
 	txt$="Y"
-	Case 45
+	Case KEY_X
 	txt$="X"
-	Case 46
+	Case KEY_C
 	txt$="C"
-	Case 47
+	Case KEY_V
 	txt$="V"
-	Case 48
+	Case KEY_B
 	txt$="B"
-	Case 49
+	Case KEY_N
 	txt$="N"
-	Case 50
+	Case KEY_M
 	txt$="M"
-	Case 51
+	Case KEY_COMMA
 	txt$=","	
-	Case 52
+	Case KEY_PERIOD
 	txt$="."	
-	Case 53
+	Case KEY_SLASH
 	txt$="-"	
-	Case 54
+	Case KEY_RSHIFT
 	txt$="Shift Right"
-	Case 55
+	Case KEY_NUMMULTIPLY
 	txt$="Num *"
-	Case 56
+	Case KEY_LALT
 	txt$="Alt Left"
-	Case 57
+	Case KEY_SPACE
 	txt$="Space"
-	Case 58
-	txt$="Shift Lock"
-	Case 59
+'	Case 58
+'	txt$="Shift Lock"
+	Case KEY_F1
 	txt$="F1"
-	Case 60
+	Case KEY_F2
 	txt$="F2"
-	Case 61
+	Case KEY_F3
 	txt$="F3"	
-	Case 62
+	Case KEY_F4
 	txt$="F4"	
-	Case 63
+	Case KEY_F5
 	txt$="F5"
-	Case 64
+	Case KEY_F6
 	txt$="F6"
-	Case 65
+	Case KEY_F7
 	txt$="F7"
-	Case 66
+	Case KEY_F8
 	txt$="F8"
-	Case 67
+	Case KEY_F9
 	txt$="F9"
-	Case 68
+	Case KEY_F10
 	txt$="F10"
-	Case 69
-	txt$="Num Lock"
-	Case 70
-	txt$="Roll"
-	Case 71
+'	Case KEY_NUMLOCK
+'	txt$="Num Lock"
+'	Case KEY_SCROLL
+'	txt$="Roll"
+	Case KEY_NUM7
 	txt$="Num 7"	
-	Case 72
+	Case KEY_NUM8
 	txt$="Num 8"	
-	Case 73
+	Case KEY_NUM9
 	txt$="Num 9"
-	Case 74
+	Case KEY_NUMSUBTRACT
 	txt$="Num -"
-	Case 75
+	Case KEY_NUM4
 	txt$="Num 4"
-	Case 76
+	Case KEY_NUM5
 	txt$="Num 5"
-	Case 77
+	Case KEY_NUM6
 	txt$="Num 6"
-	Case 78
+	Case KEY_NUMADD
 	txt$="Num +"
-	Case 79
+	Case KEY_NUM1
 	txt$="Num 1"
-	Case 80
+	Case KEY_NUM2
 	txt$="Num 2"
-	Case 81
+	Case KEY_NUM3
 	txt$="Num 3"	
-	Case 82
+	Case KEY_NUM0
 	txt$="Num 0"	
-	Case 83
+	Case KEY_NUMDECIMAL
 	txt$="Num ,"		
-	Case 86
-	txt$="<>"
-	Case 87
+'	Case 86
+'	txt$="<>"
+	Case KEY_F11
 	txt$="F11"
-	Case 88
+	Case KEY_F12
 	txt$="F12"
-	Case 156
+	Case KEY_ENTER
 	txt$="Num Enter"
-	Case 157
+	Case KEY_RCONTROL
 	txt$="Ctrl Right"
-	Case 181
+	Case KEY_NUMDIVIDE
 	txt$="Num /"	
-	Case 183
+	Case KEY_PRINT
 	txt$="Print"	
-	Case 184
+	Case KEY_RALT
 	txt$="Alt Right"
-	Case 197
-	txt$="Pause"	
-	Case 199
+'	Case KEY_PAUSE
+'	txt$="Pause"	
+	Case KEY_HOME
 	txt$="Pos1"	
-	Case 200
+	Case KEY_UP
 	txt$="Cursor Up"		
-	Case 201
+	Case KEY_PAGEUP
 	txt$="Up"
-	Case 203
+	Case KEY_LEFT
 	txt$="Cursor Left"
-	Case 205
+	Case KEY_RIGHT
 	txt$="Cursor Right"
-	Case 207
+	Case KEY_END
 	txt$="End"
-	Case 208
+	Case KEY_DOWN
 	txt$="Cursor Down"
-	Case 209
+	Case KEY_PAGEDOWN
 	txt$="Down"	
-	Case 210
+	Case KEY_INSERT
 	txt$="Insert"	
-	Case 219
+	Case KEY_LSYS
 	txt$="Windows Left"
-	Case 220
-	txt$="Windows Right"																					
-	Default
+	Case KEY_RSYS
+	txt$="Windows Right"	
+	Case KEY_DELETE
 	txt$ = ""
 	InpDeviceCode[(j-1)*6+i,1]=0
+	Default
+	txt$ = "#"+tmp
+	'InpDeviceCode[(j-1)*6+i,1]=0
 	End Select
 	
 'Joypad
@@ -3063,27 +3124,30 @@ End Function
 '-----------------------------------------------------------------------------------------------	
 Function create_blurballs(direction=0)
 
-blurpage = CreateImage(BLUR_W,BLUR_H,1,1)
+blurpage = CreateRenderImage(BLUR_W,BLUR_H)',1,1)
 'Create divide table
-For t = 0 To DIV_NUM-1
-	div(t) = t / 5
+For Local t = 0 To DIV_NUM-1
+	div[t] = t / 5
 Next
 'give random values For speed, position etc
-For c=0 To MAX_BALL
-	b.ball 	 =		New ball
-	b.ball.x = 		Rnd(0,BLUR_W-1)
-	b.ball.y = 		Rnd(0,BLUR_H-1)
+For Local c=0 To MAX_BALL
+	Local b:ball 	 =		New ball
+	b.x = 		Rnd(0,BLUR_W-1)
+	b.y = 		Rnd(0,BLUR_H-1)
 	If direction = 1 Then
-		b.ball.x_s = 	Rnd(0.5,1.5)
+		b.x_s = 	Rnd(0.5,1.5)
 	Else
-		b.ball.x_s = 	Rnd(-1,1)
+		b.x_s = 	Rnd(-1,1)
 	EndIf
-	b.ball.y_s = 	Rnd(-1,1)
+	b.y_s = 	Rnd(-1,1)
+	ballCollection.AddLast(b)
 	'pick a color For the pixel
-	r = Rand(0,1)
+	Local r = Rand(0,1)
 	Select r
-		Case 0 b.ball.r = 255 : b.ball.g = Rand(30,100)
-		Case 1 b.ball.r = Rand(36,255)
+		Case 0
+			b.r = 255
+			b.g = Rand(30,100)
+		Case 1 b.r = Rand(36,255)
 	End Select
 Next
 End Function
@@ -3091,11 +3155,9 @@ End Function
 '-----------------------------------------------------------------------------------------------	
 Function destroy_blurballs()
 
-freeimage blurpage
+blurpage = Null
 
-For b.ball = EachIn ball
-		Delete b.ball
-Next
+ballCollection.Clear()
 
 End Function
 
@@ -3103,36 +3165,37 @@ End Function
 
 
 Function draw_blurballs()
-	For b.ball = EachIn ball
+	For Local b:ball = EachIn ballCollection
 	'Move Pixels
-	b.ball.x = b.ball.x + b.ball.x_s
-	b.ball.y = b.ball.y + b.ball.y_s
+	b.x = b.x + b.x_s
+	b.y = b.y + b.y_s
 	'Check position
-	If b.ball.x < 0 Then
-		b.ball.x = BLUR_W-1
-	ElseIf b.ball.x >= BLUR_W Then
-		b.ball.x = 0
+	If b.x < 0 Then
+		b.x = BLUR_W-1
+	ElseIf b.x >= BLUR_W Then
+		b.x = 0
 	EndIf
-	If b.ball.y < 0 Then
-		b.ball.y = BLUR_H-1
-	ElseIf b.ball.y >= BLUR_H Then
-		b.ball.y = 0
+	If b.y < 0 Then
+		b.y = BLUR_H-1
+	ElseIf b.y >= BLUR_H Then
+		b.y = 0
 	EndIf
 	'add the pixels color val To the col values in the array
-	cr = b.ball.r + (in(b.ball.x,b.ball.y) Shr 16)
+	Local cr = b.r + (in[b.x,b.y] Shr 16)
 	If cr > 255 Then cr = 255
-	cg = b.ball.g + (in(b.ball.x,b.ball.y) And 65280)Shr 8
+	Local cg = b.g + (in[b.x,b.y] & $FF00)Shr 8
 	If cg > 255 Then cg = 255
-	cb = b.ball.b + (in(b.ball.x,b.ball.y) And 255)
+	Local cb = b.b + (in[b.x,b.y] & $FF)
 	If cb > 255 Then cb = 255
-	in[b.ball.x,b.ball.y] = cr Shl 16 Or cg Shl 8 Or cb
+	in[b.x,b.y] = cr Shl 16 | cg Shl 8 | cb
 	Next     	
 	'set buffer To page Then lock the buffer
-	SetBuffer ImageBuffer(blurpage)
-	LockBuffer ImageBuffer(blurpage)
+	SetRenderImage(blurpage)
+	Local r%,g%,b%
+	GetColor(r,g,b)
 	'Start X loop
-	For x = 0 To BLUR_W - 1
-		xm = x - 1 : xp = x + 1
+	For Local x = 0 To BLUR_W - 1
+		Local xm = x - 1, xp = x + 1
 		'Check we dont go outside X array bounderies
 		If xm < 0 Then
 			xm = BLUR_W-1
@@ -3140,8 +3203,8 @@ Function draw_blurballs()
 			xp = 0
 		EndIf
 		'start y loop
-		For y = 0 To BLUR_H - 1
-			ym = y - 1 : yp = y + 1
+		For Local y = 0 To BLUR_H - 1
+			Local ym = y - 1, yp = y + 1
 			'Check Y array bounds
 			If ym < 0 Then
 				ym = BLUR_H - 1
@@ -3150,35 +3213,36 @@ Function draw_blurballs()
 			EndIf
 			'Add together 5 pixel red values And divide by 5
 			'For average
-			cr = in(x,y) Shr 16
-			cr = cr + (in(x,ym) Shr 16)
-			cr = cr + (in(x,yp) Shr 16)
-			cr = cr + (in(xm,y) Shr 16)
-			cr = cr + (in(xp,y) Shr 16)
-			cr = div(cr) - 1
+			Local cr = in[x,y] Shr 16
+			cr = cr + (in[x,ym] Shr 16)
+			cr = cr + (in[x,yp] Shr 16)
+			cr = cr + (in[xm,y] Shr 16)
+			cr = cr + (in[xp,y] Shr 16)
+			cr = div[cr] - 1
 			If(cr < 0)cr = 0
-			cg = (in(x,y) And 65280)Shr 8
-			cg = cg + (in(x,ym) And 65280)Shr 8
-			cg = cg + (in(x,yp) And 65280)Shr 8
-			cg = cg + (in(xm,y) And 65280)Shr 8
-			cg = cg + (in(xp,y) And 65280)Shr 8
-			cg = div(cg) - 1
+			Local cg = (in[x,y] & $FF00)Shr 8
+			cg = cg + (in[x,ym] & $FF00)Shr 8
+			cg = cg + (in[x,yp] & $FF00)Shr 8
+			cg = cg + (in[xm,y] & $FF00)Shr 8
+			cg = cg + (in[xp,y] & $FF00)Shr 8
+			cg = div[cg] - 1
 			If(cg < 0)cg = 0
-			cb = (in(x,y) And 255)
-			cb = cb + (in(x,ym) And 255)
-			cb = cb + (in(x,yp) And 255)
-			cb = cb + (in(xm,y) And 255)
-			cb = cb + (in(xp,y) And 255)
-			cb = div(cb) - 1
+			Local cb = (in[x,y] & $FF)
+			cb = cb + (in[x,ym] & $FF)
+			cb = cb + (in[x,yp] & $FF)
+			cb = cb + (in[xm,y] & $FF)
+			cb = cb + (in[xp,y] & $FF)
+			cb = div[cb] - 1
 			If(cb < 0)cb = 0
 			'Write back values To IN array
-			in[x,y] = cr Shl 16 Or cg Shl 8 Or cb
-			WritePixelFast x,y,in(x,y)
+			in[x,y] = cr Shl 16 | cg Shl 8 | cb
+			SetColor(cr,cg,cb)
+			Plot(x,y)
+			'WritePixelFast x,y,in[x,y] TODO: maybe use pixmap?
 		Next
 	Next
-	
-UnlockBuffer ImageBuffer(blurpage)
-setbuffer backbuffer()
+	SetColor(r,g,b)
+SetRenderImage(Null)
 TileImage blurpage,0,0
 End Function
 
@@ -3190,33 +3254,33 @@ Function fadegamma(action$)
 	Select action$
 	Case "init"
 	  gamma_cnt = 0
-	  For i = 0 To 255
-	  	setgamma i,i,i,i,i,i
+	  For Local i = 0 To 255
+	  	'setgamma i,i,i,i,i,i TODO: how to set gamma values?
 	  Next
-	  updategamma
+	  'updategamma
 	  Return 1
 	Case "darken"
 		If gamma_cnt < 255
-			For i=0 To 255
-	  		gamma =i-gamma_cnt
+			For Local i=0 To 255
+	  		Local gamma =i-gamma_cnt
 	  		If gamma < 0 Then gamma = 0
-	  		setgamma i,i,i,gamma,gamma,gamma
+	  		'setgamma i,i,i,gamma,gamma,gamma
 			Next
 			gamma_cnt = gamma_cnt +8
-			updategamma
+			'updategamma
 			Return 0
 		Else
 			Return 1
 		EndIf	
 	Case "lighten"
 		If gamma_cnt > -255
-			For i=0 To 255
-	  		gamma =i-gamma_cnt-255
+			For Local i=0 To 255
+	  		Local gamma =i-gamma_cnt-255
 	  		If gamma < 0 Then gamma = 0
-	  		setgamma i,i,i,gamma,gamma,gamma
+	  		'setgamma i,i,i,gamma,gamma,gamma
 			Next
 			gamma_cnt = gamma_cnt -8
-			updategamma
+			'updategamma
 			Return 0
 		Else
 			Return 1
@@ -3228,12 +3292,13 @@ End Function
 
 '-----------------------------------------------------------------------------------------------
 Function init_starsky()
-	For i=0 To 350
-	starsky.starskydata = New starskydata
+	For Local i=0 To 350
+	Local starsky:starskydata = New starskydata
 	starsky.xpos = Rand (C_ScreenX)
 	starsky.ypos = Rand (C_ScreenY)
 	starsky.brightness = Rand(70,220)
 	starsky.dir = Rand (3,6)
+	starskydataCollection.AddLast(starsky)
 	Next
 End Function
 
@@ -3243,9 +3308,9 @@ End Function
 
 Function update_starsky()
 
-	lockbuffer backbuffer()
+	Local screenPix:TPixmap = GrabPixmap(0, 0, GraphicsWidth(), GraphicsHeight())
 	
-	For starsky.starskydata = EachIn starskydata
+	For Local starsky:starskydata = EachIn starskydataCollection
 		
 			starsky.brightness = starsky.brightness-starsky.dir
 			If (starsky.brightness < 70)
@@ -3256,11 +3321,11 @@ Function update_starsky()
 			  starsky.dir = Rand(3,6)
 			EndIf
 
-		rgb = $ff000000+(starsky.brightness Shl 16) + (starsky.brightness Shl 8) + starsky.brightness
-		writepixelfast starsky.xpos,starsky.ypos,rgb
+		Local rgb = $ff000000+(starsky.brightness Shl 16) + (starsky.brightness Shl 8) + starsky.brightness
+		screenPix.WritePixel starsky.xpos, starsky.ypos, rgb
 	Next
 	
-	unlockbuffer backbuffer()
+	DrawPixmap(screenPix, 0, 0)
 	
 End Function
 
@@ -3268,9 +3333,7 @@ End Function
 
 
 Function destroy_starsky()
-	For starsky.starskydata = EachIn starskydata
-		Delete starsky.starskydata
-	Next
+	starskydataCollection.Clear()
 End Function
 
 
@@ -3280,7 +3343,7 @@ End Function
 'Function init_fire()
 '
 '	dim fire(firew,fireh)
-'	fireimg=CreateImage(firew+1,fireh*2+2,1,1)
+'	fireimg=CreateImage(firew+1,fireh*2+2,1,MASKEDIMAGE)
 '	For x=0 To firew
 '  	fire(x,fireh)=70
 '	Next
@@ -3347,23 +3410,24 @@ End Function
 '-----------------------------------------------------------------------------------------------
 Function GlitterInit(anzahl=100,xstart=0,xend=800,ystart=0,yend=600)
 
-	k=anzahl
-	lockbuffer backbuffer()
+	Local k=anzahl
+	Local screenPix:TPixmap = GrabPixmap(0, 0, GraphicsWidth(), GraphicsHeight())
 	While k <> 0
-		i=Rand(xstart,xend)
-		j=Rand(ystart,yend)
-		rgb= readpixelfast (i,j)
+		Local i=Rand(xstart,xend)
+		Local j=Rand(ystart,yend)
+		Local rgb= screenPix.ReadPixel (i,j)
 		If (rgb <> $ff000000) Then
-			glitter.glitterdata = New glitterdata
+			Local glitter:glitterdata = New glitterdata
 			glitter.xpos = i
 			glitter.ypos = j
 			glitter.timeout = Rand(500)
 			glitter.alpha = 0
 			glitter.speed = Rand(30,50)
+			glitterdataCollection.AddLast(glitter)
 			k=k-1
 		EndIf
+		k=k-1 'TODO: should not be necessary, but no(t enough) pixels seem to have color $ff000000
 	Wend
-	unlockbuffer backbuffer()
 		
 End Function
 
@@ -3373,12 +3437,12 @@ End Function
 '-----------------------------------------------------------------------------------------------
 Function GlitterUpdate()
 
-	lockbuffer backbuffer()
-	For glitter.glitterdata = EachIn glitterdata
+	Local screenPix:TPixmap = GrabPixmap(0, 0, GraphicsWidth(), GraphicsHeight())
+	For Local glitter:glitterdata = EachIn glitterdataCollection
 		If glitter.timeout = 0 Then
-			For i=-5 To 5
-				DrawPixelAlpha(glitter.xpos+i, glitter.ypos, glitter.alpha-Abs(i)*30)
-				DrawPixelAlpha(glitter.xpos, glitter.ypos+i, glitter.alpha-Abs(i)*30)
+			For Local i=-5 To 5
+				DrawPixelAlpha(glitter.xpos+i, glitter.ypos, glitter.alpha-Abs(i)*30,screenPix)
+				DrawPixelAlpha(glitter.xpos, glitter.ypos+i, glitter.alpha-Abs(i)*30,screenPix)
 			Next			
 			glitter.alpha = glitter.alpha + glitter.speed
 			If glitter.alpha > 255 Then
@@ -3393,7 +3457,7 @@ Function GlitterUpdate()
 			glitter.timeout = glitter.timeout-1
 		EndIf
 	Next
-	unlockbuffer backbuffer()
+	DrawPixmap(screenPix, 0, 0)
 End Function
 
 '-----------------------------------------------------------------------------------------------
@@ -3403,9 +3467,9 @@ End Function
 '-----------------------------------------------------------------------------------------------	
 Function GlitterDestroy(xstart=0,xend=800,ystart=0,yend=600)
 
-For glitter.glitterdata = EachIn glitterdata
+For Local glitter:glitterdata = EachIn glitterdataCollection
 		If glitter.xpos > xstart And glitter.xpos < xend And glitter.ypos > ystart And glitter.ypos < yend
-			Delete glitter.glitterdata
+			glitterdataCollection.Remove(glitter,False,False)
 		EndIf
 Next
 
@@ -3414,20 +3478,21 @@ End Function
 
 
 '-----------------------------------------------------------------------------------------------	
-Function DrawPixelAlpha(xpos,ypos,alpha)
+Function DrawPixelAlpha(xpos,ypos,alpha,screenPix:TPixmap)
 
-	rgb2= readpixelfast (xpos,ypos)
-	r2  = ((rgb2 And 16711680) Shr 16)
-	g2  = ((rgb2 And 65280) Shr 8)
-	b2  = (rgb2 And 255)
+	Local rgb2= screenPix.ReadPixel (xpos,ypos)
+	Local r2  = ((rgb2 & $FF000000) Shr 16)
+	Local g2  = ((rgb2 & $FF00) Shr 8)
+	Local b2  = (rgb2 & $FF)
 	
+	Local nalpha
 	If(alpha < 0) Then alpha = 0
 	nalpha = 255-alpha
-  r3  = (255*alpha + r2*nalpha) Shr 8
-  g3  = (255*alpha + g2*nalpha) Shr 8
-  b3  = (255*alpha + b2*nalpha) Shr 8
+  Local r3  = (255*alpha + r2*nalpha) Shr 8
+  Local g3  = (255*alpha + g2*nalpha) Shr 8
+  Local b3  = (255*alpha + b2*nalpha) Shr 8
 
-	WritePixelFast xpos,ypos,((r3 Shl 16) + (g3 Shl 8) + b3)
+	screenPix.WritePixel xpos,ypos,((r3 Shl 16) + (g3 Shl 8) + b3)
 
 End Function
 
@@ -3443,13 +3508,13 @@ Function PlaySong(dir$)
 '  		x = x-0.05
 '  		WaitTimer(Timer)
 '  	Next
-		freesound backmusic
-		backmusic = 0
+		StopChannel(backmusic_chn)
+		backmusic_chn = Null
+		backmusic = Null
 	EndIf
 	If dir <> ""
-		backmusic = LoadSound(dir)
+		backmusic = LoadSound(dir, SOUND_LOOP)
 		If backmusic
-			loopsound backmusic
 			backmusic_chn = PlaySound (backmusic)
 		EndIf
 	EndIf
@@ -3464,43 +3529,43 @@ Function Rotating_Logo_Init()
 	logo_angle = 0	
 	logo_angle2= 0
 	
-	lockbuffer backbuffer()
-	i=0
+	Local screenPix:TPixmap = GrabPixmap(0, 0, GraphicsWidth(), GraphicsHeight())
+	Local i=0
 	While (i < 800)
-		j=0
+		Local j=0
 		While (j < 600)
-			rgb= readpixelfast (i,j)
+			Local rgb= screenPix.ReadPixel (i,j)
 			If (rgb <> $ff000000) Then	
-				logopixel.logopixeldata = New logopixeldata
+				Local logopixel:logopixeldata = New logopixeldata
 				logopixel.xpos          = i-400
 				logopixel.ypos          = j-300
 				logopixel.rgb           = rgb
+				logopixeldataCollection.AddLast(logopixel)
 			EndIf
 			j=j+1
  		Wend
  		i=i+1
  	Wend
- 	unlockbuffer backbuffer()
 End Function
 
 '-----------------------------------------------------------------------------------------------
 Function Rotating_Logo_Update(xoff=0,yoff=0)
 
-	lockbuffer backbuffer()
+	Local screenPix:TPixmap = GrabPixmap(0, 0, GraphicsWidth(), GraphicsHeight())
 	
-	For logopixel.logopixeldata = EachIn logopixeldata
+	For Local logopixel:logopixeldata = EachIn logopixeldataCollection
 
-		xpos2 = logopixel.xpos*Sin(logo_angle2)
+		Local xpos2 = logopixel.xpos*Sin(logo_angle2)
 								
-		xpos = (xpos2*Cos(logo_angle)+logopixel.ypos*Sin(logo_angle))/1.5+400+xoff
-		ypos = (logopixel.ypos*Cos(logo_angle)-xpos2*Sin(logo_angle))/1.5+300+yoff
+		Local xpos = (xpos2*Cos(logo_angle)+logopixel.ypos*Sin(logo_angle))/1.5+400+xoff
+		Local ypos = (logopixel.ypos*Cos(logo_angle)-xpos2*Sin(logo_angle))/1.5+300+yoff
 		
 	  If (xpos < 800 And xpos > 0 And ypos <600 And ypos > 0) Then
-			writepixelfast xpos,ypos,logopixel.rgb
+			screenPix.WritePixel xpos,ypos,logopixel.rgb
 		EndIf
 	Next
 							
-	unlockbuffer backbuffer()
+	DrawPixmap(screenPix, 0, 0)
   logo_angle = 360*Cos (logo_angle2*0.15)
   logo_angle2=logo_angle2-5.75
 End Function
@@ -3508,12 +3573,46 @@ End Function
 '-----------------------------------------------------------------------------------------------
 Function Rotating_Logo_destroy()
 
-	For logopixel.logopixeldata = EachIn logopixeldata
-		Delete logopixel.logopixeldata
-	Next
+	logopixeldataCollection.Clear()
 	
 End Function
 
+
+'-----------------------------------------------------------------------------------------------
+Function DrawRectFrame(x#,y#,w#,h#)
+
+	DrawLine x, y, x + w, y         ' Top
+	DrawLine x, y + h, x + w, y + h ' Bottom
+	DrawLine x, y, x, y + h         ' Left
+	DrawLine x + w, y, x + w, y + h ' Right
+	
+End Function
+
+Function DrawBlock(image: TImage, x#, y#, frame%=0)
+
+	Local previousBlend = GetBlend()
+	SetBlend(SOLIDBLEND)
+	Local r%,g%,b%
+	GetColor(r,g,b)
+	SetColor 255,255,255
+	DrawImage image,x,y,frame
+	SetBlend(previousBlend)
+	SetColor r,g,b
+
+End Function
+
+Function DrawBlockRect(image: TImage, x#, y#, rx#, ry#, w#, h#)
+
+	Local previousBlend = GetBlend()
+	SetBlend(SOLIDBLEND)
+	Local r%,g%,b%
+	GetColor(r,g,b)
+	SetColor 255,255,255
+	DrawSubImageRect image,x,y,w,h,rx,ry,w,h
+	SetBlend(previousBlend)
+	SetColor r,g,b
+
+End Function
 '-----------------------------------------------------------------------------------------------
 '-----------------------------------------------------------------------------------------------
 '-----------------------------------------------------------------------------------------------
@@ -3529,5 +3628,5 @@ End Function
 '		text 20,40,txt
 '		WaitTimer(Timer)
 '		Flip
-'	Until KeyHit(1)
+'	Until KeyHit(KEY_ESCAPE)
 'End Function

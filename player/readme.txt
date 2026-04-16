@@ -1,0 +1,1 @@
+put your own players in here (maximum: 30) 

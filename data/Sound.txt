@@ -1,0 +1,161 @@
+;MouseClick
+mouseclick.ogg
+;MouseError
+MouseError.ogg
+;MouseStartGame
+Mousestartgame.ogg
+;ShitBomb
+shitbomb.ogg
+;ShirinkingStart
+Shrinkingstart.ogg
+;DrawnGame
+Drawgame.ogg
+;KickBomb
+Kickbomb.ogg
+;RollingBomb
+Rollingbomb.ogg
+;RollingBombBlocked
+Rollingbombblocked.ogg
+;DropBomb
+Dropbomb.ogg
+;3
+three.ogg
+;2
+two.ogg
+;1
+one.ogg
+;GO!
+go.ogg
+;Shrinksound
+Shrinksound.ogg
+;Goodbye
+;GotCup
+Gotcup.ogg
+;Winner
+;Alarm 
+alarm.ogg
+;SuperRound1
+Superround1.ogg
+;SuperRound2
+Superround2.ogg
+;Death3
+;Death4
+;Death5
+;Death6
+;Death7
+;Death8 
+;Death9
+;Death10
+;Death11
+;Death12
+;Death13
+;Death14
+;Death15
+;Pause
+Pause.ogg
+;PowerUp Fire
+Powerup Fire.ogg
+;PowerUp Bomb
+Powerup Bomb.ogg
+;PowerUp Speed
+Powerup Speed.ogg
+;PowerUp KickBomb
+Powerup Kickbomb.ogg
+;PowerUp TimeBomb
+PowerUp TimeBomb.ogg
+;PowerUp ControllerBomb
+Powerup Controllerbomb.ogg
+;PowerUp YinYang
+Powerup YinYang.ogg
+;PowerUp Fist
+Powerup Fist.ogg
+;PowerUp Ghost
+Powerup Ghost.ogg
+;PowerUp Stop
+Powerup Stop.ogg
+;PowerUp Superman
+Powerup Superman.ogg
+;PowerUp Coin
+Powerup Coin.ogg
+;PowerUp Ankh
+Powerup Ankh.ogg
+;PowerUp Sword
+;PowerUp Bag
+Powerup Bag.ogg
+;PowerUp Mine
+;PowerUp ???-Darkness
+Powerup Darkness.ogg
+;PowerUp ???-Input inverted
+Powerup Input Inverted.ogg
+;PowerUp ???-Small Bomb
+Powerup Small Bomb.ogg
+;PowerUp ???-Wall Bomb
+Powerup Wall Bomb.ogg
+;PowerUp ???-No Bomb
+Powerup No Bomb.ogg
+;PowerUp ???-Bombshit
+Powerup Bombshit.ogg
+;PowerUp ???-SlowDown
+Powerup Slow.ogg
+;PowerUp ???-Fast Ignition
+;PowerUp ???-Full Bomb
+Powerup Fullbomb.ogg
+;PowerUp ???-Nuke Bomb
+Powerup Nuke.ogg
+;PowerUp
+;PowerUp
+;SlidingWall
+Slidingwall.ogg
+;SlidingWallBlocked
+;HittingWall
+Hittingwall.ogg
+;WheelofFortune
+Wheeloffortune.ogg
+;BoomSheep
+Boomsheep.ogg
+;BoomSmall
+Boomsmall.ogg
+;Boom1
+Boom1.ogg
+;Boom2
+Boom2.ogg
+;Boom3
+Boom3.ogg
+;Boom4
+Boom4.ogg
+;Boom5
+Boom5.ogg
+;Boom6
+Boom6.ogg
+;Boom7
+Boom7.ogg
+;Boom8
+Boom8.ogg
+;Boom9
+Boom9.ogg
+;Boom10
+Boom10.ogg
+;Boom11
+Boom11.ogg
+;Boom12
+Boom12.ogg
+;Boom13
+Boom13.ogg
+;Boom14
+Boom14.ogg
+;Boom15
+Boom15.ogg
+;Boom16
+Boom16.ogg
+;Danger
+DangerHorn.ogg
+;FireWorxStart
+firefire.ogg
+;FireworxBoom
+firebang.ogg
+;Crowd
+crowd3.ogg
+;winfanfare
+winfanfare.ogg
+;!END!
+;!END!

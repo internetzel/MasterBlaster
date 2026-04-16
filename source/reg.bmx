@@ -24,80 +24,80 @@ End Type
 Function CREDITS()
 
 
-	Font=LoadFont("Arial",120,1 )
-	SetFont Font
+	Local Font:TImageFont=LoadImageFont("font/LiberationSans-Bold.ttf",100,SMOOTHFONT )
+	SetImageFont Font
 	
-	color 255,255,255
+	SetColor 255,255,255
 	Cls
-	text 400,150,"PROGRAMMING",1,1
+	DrawText "PROGRAMMING",400-TextWidth("PROGRAMMING")/2,150-TextHeight("PROGRAMMING")/2
 	PixelSwarmInit(0,C_ScreenX/2,20,20,$ffffffff,0,0.6)
 	PixelSwarmInit(1,C_ScreenX/2,20,20,$ffffffff,1,0.6)
 	
 	Cls
-	text 400,100,"GRAPHICS",1,1
+	DrawText "GRAPHICS",400-TextWidth("GRAPHICS")/2,100-TextHeight("GRAPHICS")/2
 	PixelSwarmInit(2,C_ScreenX/2,250,20,$ffffffff,0,0.6)
 	PixelSwarmInit(3,C_ScreenX/2,250,20,$ffffffff,1,0.6)
 
 
   Cls
-	text 400,400,"MUSIC",1,1
+	DrawText "MUSIC",400-TextWidth("MUSIC")/2,400-TextHeight("MUSIC")/2
 	PixelSwarmInit(18,500,200,20,$ffffffff,0,0.6)
 	PixelSwarmInit(19,500,200,20,$ffffffff,1,0.6)
 	
 	
 	Cls
-	text 200,200,"SOUND",1,1
+	DrawText "SOUND",200-TextWidth("SOUND")/2,200-TextHeight("SOUND")/2
 	PixelSwarmInit(4,500,200,20,$ffffffff,0,0.6)
 	PixelSwarmInit(5,500,200,20,$ffffffff,1,0.6)
 	
 	Cls
-	text 500,100,"ADDITIONAL",1,1
-	text 500,200,"GRAPHICS",1,1
+	DrawText "ADDITIONAL",500-TextWidth("ADDITIONAL")/2,100-TextHeight("ADDITIONAL")/2
+	DrawText "GRAPHICS",500-TextWidth("GRAPHICS")/2,200-TextHeight("GRAPHICS")/2
 	PixelSwarmInit(6,300,300,20,$ffffffff,0,0.6)
 	PixelSwarmInit(7,300,300,20,$ffffffff,1,0.6)	
 
 	Cls
-	text 450,400,"ALPHA-TEST",1,1
-	text 450,500,"AND IDEAS",1,1
+	DrawText "ALPHA-TEST",450-TextWidth("ALPHA-TEST")/2,400-TextHeight("ALPHA-TEST")/2
+	DrawText "AND IDEAS",450-TextWidth("AND IDEAS")/2,500-TextHeight("AND IDEAS")/2
 	PixelSwarmInit(8,150,200,20,$ffffffff,0,0.6)
 	PixelSwarmInit(9,150,200,20,$ffffffff,1,0.6)
 	
 	Cls
-	text 400,300,"BETA-TEST",1,1
+	DrawText "BETA-TEST",400-TextWidth("BETA-TEST")/2,300-TextHeight("BETA-TEST")/2
 	PixelSwarmInit(10,C_ScreenX/2,300,20,$ffffffff,0,0.6)
 	PixelSwarmInit(11,C_ScreenX/2,300,20,$ffffffff,1,0.6)	
 	
 	Cls
-	text 400,100,"SUPPORT",1,1
-	text 400,500,"MANUAL",1,1
+	DrawText "SUPPORT",400-TextWidth("SUPPORT")/2,100-TextHeight("SUPPORT")/2
+	DrawText "MANUAL",400-TextWidth("MANUAL")/2,500-TextHeight("MANUAL")/2
 	PixelSwarmInit(12,C_ScreenX/2,300,20,$ffffffff,0,0.6)
 	PixelSwarmInit(13,C_ScreenX/2,300,20,$ffffffff,1,0.6)			
 
 	Cls
-	text 400,100,"SPECIAL",1,1
-	text 400,200,"THANKS TO",1,1
+	DrawText "SPECIAL",400-TextWidth("SPECIAL")/2,100-TextHeight("SPECIAL")/2
+	DrawText "THANKS TO",400-TextWidth("THANKS TO")/2,200-TextHeight("THANKS TO")/2
 	PixelSwarmInit(14,C_ScreenX/2,250,20,$ffffffff,0,0.6)
 	PixelSwarmInit(15,C_ScreenX/2,250,20,$ffffffff,1,0.6)
 	
 	Cls
-	text 400,200,"MASTER",1,1
-	text 400,300,"BLASTER",1,1
-	text 400,400,VERSYEAR,1,1
+	DrawText "MASTER",400-TextWidth("MASTER")/2,200-TextHeight("MASTER")/2
+	DrawText "BLASTER",400-TextWidth("BLASTER")/2,300-TextHeight("BLASTER")/2
+	DrawText VERSYEAR,400-TextWidth(VERSYEAR)/2,400-TextHeight(VERSYEAR)/2
 	PixelSwarmInit(16,C_ScreenX/2,400,150,$ff9090ff,0,0.6)
 	PixelSwarmInit(17,C_ScreenX/2,400,20,$ff9090ff,1,0.6)
 
 	PixelSwarmSetState(0)
   PixelSwarmSetState(1)
 	
-	Font=LoadFont( "Comic Sans MS",50,False )
+	Font=LoadImageFont( "font/ComicRelief-Regular.ttf",36,SMOOTHFONT )
 
-	SetFont Font
-	SetBuffer BackBuffer()
+	SetImageFont Font
+	SetRenderImage Null
 	
 	Cls
 	Flip
 	Cls
-	Playsong("music\other\leave my ship.mp3")	
+	Playsong("music/other/leave my ship.ogg")	
 	
 	CREDITS_Draw(60)
 	'CreateTwisterTxt( 50,225,11,"Programming:",255,000,000)
@@ -155,25 +155,25 @@ Function CREDITS()
 	CREDITS_Draw(660)
 	
   PixelSwarmSetState(8,"explode")
-  clscolor 255,255,255
+  SetClsColor 255,255,255
   Cls
-  clscolor 0,0,0
+  SetClsColor 0,0,0
   CREDITS_Draw(35)
-  clscolor 255,255,255
+  SetClsColor 255,255,255
   Cls
-  clscolor 0,0,0
+  SetClsColor 0,0,0
   CREDITS_Draw(35)
-  clscolor 255,255,255
+  SetClsColor 255,255,255
   Cls
-  clscolor 0,0,0
+  SetClsColor 0,0,0
   CREDITS_Draw(10)
-  clscolor 255,255,255
+  SetClsColor 255,255,255
   Cls
-  clscolor 0,0,0
+  SetClsColor 0,0,0
   CREDITS_Draw(5)
-   clscolor 255,255,255
+   SetClsColor 255,255,255
   Cls
-  clscolor 0,0,0
+  SetClsColor 0,0,0
   CREDITS_Draw(5)
 
   
@@ -235,13 +235,13 @@ Function CREDITS()
 	CREDITS_Draw(60000000)
   
 	'CreateTxt(  0,300,6,"Guinness is good for you !",000,200,000)
-	c#=1
+	Local c#=1
 
 	Cls
-	SetFont Font_24
-	FreeFont Font
+	SetImageFont Font_24
+	Font = Null
 	
-	Delete Each T_TwisterTxt
+	TwisterTxtCollection.Clear()
 	PixelSwarmSetState(0,"destroyall")
 	
 	click_lock = 30
@@ -250,7 +250,7 @@ End Function
 
 '-------------------------------------------------------------------------
 Function CREDITS_Draw(tim)
-	While ((MouseDown(1)=0) And tim>0)
+	While ((MouseHit(1)=0) And tim>0)
 		
 		PixelSwarmUpdate()
 		tim=tim-1
@@ -263,9 +263,9 @@ End Function
 
 '-------------------------------------------------------------------------
 Function TwisterText_update()
-	For Txt.T_TwisterTxt=EachIn T_TwisterTxt
-			Color Txt.col1,Txt.Col2,Txt.Col3
-
+	For Local Txt:T_TwisterTxt=EachIn TwisterTxtCollection
+			SetColor Txt.col1,Txt.Col2,Txt.Col3
+			Local x#,y#
 			If Txt.x<>1 Then
 				x=Txt.tx+(Sin(Txt.Stp*5)*Txt.Stp*5)
 				y=Txt.ty-(Cos(Txt.Stp*5)*Txt.Stp*5)
@@ -274,7 +274,7 @@ Function TwisterText_update()
 				y=Txt.ty+(Sin(Txt.Stp*5)*Txt.Stp*5)
 			EndIf
 			
-			Text x,y,txt.txt$
+			DrawText txt.txt$,x,y
 
 			If Txt.Stp<>0 Then
 '				Txt.x=Txt.x+Txt.sx
@@ -288,7 +288,7 @@ Function TwisterText_update()
 					If Txt.col1<0 Then Txt.Col1=0
 					If Txt.col2<0 Then Txt.Col2=0
 					If Txt.col3<0 Then Txt.Col3=0
-					If (Txt.Col1+Txt.Col2+Txt.Col3=0) Then Delete Txt
+					If (Txt.Col1+Txt.Col2+Txt.Col3=0) Then TxtCollection.Remove(Txt,False,False)
 				Else
 					Txt.y=Txt.y-1
 				EndIf
@@ -298,36 +298,34 @@ End Function
 
 
 Function text_update()
-	For Txt.T_Txt=EachIn T_Txt
+	For Local Txt:T_Txt=EachIn TxtCollection
 		If Txt.gamma > 0.01
-			col1 = Txt.col1+(255-Txt.col1)*Txt.gamma
-			col2 = Txt.col2+(255-Txt.col2)*Txt.gamma
-			col3 = Txt.col3+(255-Txt.col3)*Txt.gamma
+			Local col1 = Txt.col1+(255-Txt.col1)*Txt.gamma
+			Local col2 = Txt.col2+(255-Txt.col2)*Txt.gamma
+			Local col3 = Txt.col3+(255-Txt.col3)*Txt.gamma
 			Txt.gamma = Txt.gamma-0.05
-			Color col1,col2,col3
+			SetColor col1,col2,col3
 		Else
-		  Color Txt.col1,Txt.col2,Txt.col3
+		  SetColor Txt.col1,Txt.col2,Txt.col3
 		EndIf	
-    Text Txt.x,Txt.y,txt.txt$
+    DrawText txt.txt$,Txt.x,Txt.y
 	Next
 End Function
 
 '-------------------------------------------------------------------------
 Function text_destroy()
-	For Txt.T_Txt=EachIn T_Txt
-		Delete Txt
-	Next
+	TxtCollection.Clear()
 End Function
 
 
 '-------------------------------------------------------------------------
 Function CreateTwisterTxt(x,y,tim,Txt$,c1,c2,c3)
-	If x=0 Then x=400-StringWidth(Txt$)/2
-	For z=1 To Len(Txt$)
-		Stp=Rand(160,210)'80-120
-		T.T_TwisterTxt=New T_TwisterTxt
+	If x=0 Then x=400-TextWidth(Txt$)/2
+	For Local z=1 To Len(Txt$)
+		Local Stp=Rand(160,210)'80-120
+		Local T:T_TwisterTxt=New T_TwisterTxt
 		T.Txt$=Mid$(Txt$,z,1)
-		T.tX=x+StringWidth(Left$(Txt$,z-1))
+		T.tX=x+TextWidth(Left$(Txt$,z-1))
 		T.ty=y
 		T.Stp=Stp
 '		t.x=Rand(0,800)
@@ -340,13 +338,14 @@ Function CreateTwisterTxt(x,y,tim,Txt$,c1,c2,c3)
 		T.col1=c1
 		T.col2=c2
 		T.col3=c3
+		TwisterTxtCollection.AddLast(T)
 	Next
 End Function
 
 
 '-------------------------------------------------------------------------
 Function CreateTxt(x,y,Txt$,c1,c2,c3)
-		T.T_Txt	=	New T_Txt
+		Local T:T_Txt	=	New T_Txt
 		T.Txt$	=	Txt$
 		T.x 		= x
 		T.y 		= y
@@ -354,36 +353,37 @@ Function CreateTxt(x,y,Txt$,c1,c2,c3)
 		T.col2	=	c2
 		T.col3	=	c3
 		T.gamma = 1.0
+		TxtCollection.AddLast(T)
 End Function
 
 '-------------------------------------------------------------------------
 Function HandleConfig(ToDo$)
 
 	If ToDo="LoadNames" Then
-		dir=ReadDir("config\")
-		If dir<>0
+		Local dir:Byte Ptr=ReadDir("config/")
+		If dir<>Null
 			Repeat
-				name$=NextFile$(dir)
+				Local name$=NextFile$(dir)
 				If name$="" Then Exit
 				If (Left(name$,1)="C") And (Right(name$,4)=".cfg") Then
-					pos = Instr(name$,"_")
+					Local pos = Instr(name$,"_")
 					If pos = 0 Then Exit
-					x=Mid(name$,2,pos-2)
+					Local x=Int(Mid(name$,2,pos-2))
 					If x>0 And x<=C_MaxConfigs Then
-						pos2=Len(name$)-4
-					  Array_Configs$(x-1) = Mid(name$,pos+1,pos2-pos)
+						Local pos2=Len(name$)-4
+					  Array_Configs$[x-1] = Mid(name$,pos+1,pos2-pos)
 					EndIf
 				EndIf
 			Forever
 			CloseDir(dir)	
 		EndIf
 		
-		If FileType("config\additional.txt") <> 0 Then
-			File=OpenFile("config\additional.txt")
+		If FileType("config/additional.txt") <> 0 Then
+			Local File:TStream=OpenFile("config/additional.txt")
 
-			SeekFile(File,0)
+			SeekStream(File,0)
 			Repeat
-				name$=ReadLine$(File)
+				Local name$=ReadLine$(File)
 				name$=Replace$(name$," ","") ' Trim does Not Function, don't kwow why
 				If name$ <> "" Then ParseAdditional(name$)
 			Until Eof(File)			
@@ -393,19 +393,21 @@ Function HandleConfig(ToDo$)
 		Return True
 	
 	ElseIf ToDo="Save" Then
-		x=ConfigEntryChoosed+ConfigEntryOffset
-		If FileType("config\C"+x+"_"+Array_Configs(x-1)+".cfg")<>0 Then
-			DeleteFile("config\C"+x+"_"+Array_Configs(x-1)+".cfg")
+		Local x=ConfigEntryChoosed+ConfigEntryOffset
+		If FileType("config/C"+x+"_"+Array_Configs[x-1]+".cfg")<>0 Then
+			DeleteFile("config/C"+x+"_"+Array_Configs[x-1]+".cfg")
 		EndIf
-		If FileType("config\C"+x+"_"+Array_Configs(x-1)+".cfg")=0 Then
+		If FileType("config/C"+x+"_"+Array_Configs[x-1]+".cfg")=0 Then
 			Menu_FindFrame("CONFIG-"+ ConfigEntryChoosed)
-			File=WriteFile("config\C"+x+"_"+frame.txt$+".cfg")
+			Local File:TStream=WriteFile("config/C"+x+"_"+frame.txt$+".cfg")
 			
-			If File = 0 Then Return 0
-			 
-			WriteString(File,RSet$(IPAddress$,20))
-			For i=0 To 20
-				WriteInt(File,MaxItems(i))
+			If File = Null Then Return 0
+			
+			Local address$ = RSet$(IPAddress$,20)
+			WriteInt(File,address$.length)
+			WriteString(File,address$)
+			For Local i=0 To 20
+				WriteInt(File,MaxItems[i])
 			Next
 			WriteInt(File,B_Time)
 			WriteInt(File,Game_mode)
@@ -422,14 +424,15 @@ Function HandleConfig(ToDo$)
 			WriteFloat(File,musicvolume)
 			WriteFloat(File,alarmvolume)
 			
-			cnt=0
-			For Net_Player=EachIn T_NetPlayer
+			Local cnt=0
+			For Net_Player=EachIn Net_PlayerCollection
 				If Net_Player.CompID=Net_MyNetID Then cnt=cnt+1
 			Next
 		  WriteInt(File,cnt)
 					
-		  For Net_Player=EachIn T_NetPlayer
+		  For Net_Player=EachIn Net_PlayerCollection
 				If Net_Player.CompID=Net_MyNetID Then
+					WriteInt(File,Net_Player.Name$.length)
 					WriteString(File,Net_Player.Name$)
 					WriteInt(File,Net_Player.Hero)
 					WriteInt(File,Net_Player.Team)
@@ -467,21 +470,21 @@ Function HandleConfig(ToDo$)
 			Next
 
 			CloseFile(File)
-			Array_Configs(x-1)=frame.txt$
+			Array_Configs[x-1]=frame.txt$
 			Return True		
 		EndIf
 			
 	ElseIf ToDo="Load"
-		x=ConfigEntryChoosed+ConfigEntryOffset
-		If FileType("config\C"+x+"_"+Array_Configs(x-1)+".cfg")<>0 Then
-			File=OpenFile("config\C"+x+"_"+Array_Configs(x-1)+".cfg")
-			IPAddress$=Trim$(ReadString$(file))
+		Local x=ConfigEntryChoosed+ConfigEntryOffset
+		If FileType("config/C"+x+"_"+Array_Configs[x-1]+".cfg")<>0 Then
+			Local File:TStream=OpenFile("config/C"+x+"_"+Array_Configs[x-1]+".cfg")
+			IPAddress$=Trim$(ReadString$(file, ReadInt(file)))
 			If(Net_Type = 1)			
-				x=filepos(File)
-				seekfile(file,x+132)
+				x=StreamPos(File)
+				SeekStream(file,x+132)
 			Else
-				For i=0 To 20
-					MaxItems(i)=ReadInt(File)
+				For Local i=0 To 20
+					MaxItems[i]=ReadInt(File)
 				Next
 				B_Time=ReadInt(File)
 				Game_mode=ReadInt(File)
@@ -502,22 +505,22 @@ Function HandleConfig(ToDo$)
 			alarmvolume=ReadFloat(File)
 			
 			x=ReadInt(File)
-			For i=1 To x
-				name$=ReadString(File)
-				temp1=ReadInt(File)
-				temp2=ReadInt(File)
-				temp3=ReadInt(File)
-				For j=0 To C_MAX_INP_CODES-1
+			For Local i=1 To x
+				Local name$=ReadString(File, ReadInt(file))
+				Local temp1=ReadInt(File)
+				Local temp2=ReadInt(File)
+				Local temp3=ReadInt(File)
+				For Local j=0 To C_MAX_INP_CODES-1
 					InpDeviceCode[j,0] = ReadInt(File)
 				Next
 				Menu_AddPlayer(name$,Net_MyName$,Net_MyNetId,temp2,temp1,temp3)
 				
-				dat$=LSet(Net_Player.CompID,10)
+				Local dat$=LSet(Net_Player.CompID,10)
 				dat$=dat$+LSet(Net_Player.CompName$,10)
 				dat$=dat$+LSet(Net_Player.Name$,40)
 				dat$=dat$+LSet(Net_Player.Team,1)
 				dat$=dat$+LSet(Net_Player.Device,1)
-				dat$=dat$+LSet(Im_Player(Net_Player.Hero).File$,30)
+				dat$=dat$+LSet(Im_Player[Net_Player.Hero].File$,30)
 				If Net_Type<>0 Then	SendNetMsg(10,Dat$,Net_MyNetID,0,True)
 				
 				LoadDefaultInput(0)
@@ -527,14 +530,14 @@ Function HandleConfig(ToDo$)
 		EndIf
 	
 	ElseIf ToDo="Delete" Then
-		x=ConfigEntryChoosed+ConfigEntryOffset
-		If FileType("config\C"+x+"_"+Array_Configs(x-1)+".cfg")<>0 Then
-			DeleteFile("config\C"+x+"_"+Array_Configs(x-1)+".cfg")
+		Local x=ConfigEntryChoosed+ConfigEntryOffset
+		If FileType("config/C"+x+"_"+Array_Configs[x-1]+".cfg")<>0 Then
+			DeleteFile("config/C"+x+"_"+Array_Configs[x-1]+".cfg")
 		EndIf
-		If FileType("config\C"+x+"_"+Array_Configs(x-1)+".cfg")=0 Then
+		If FileType("config/C"+x+"_"+Array_Configs[x-1]+".cfg")=0 Then
 			Menu_FindFrame("CONFIG-"+ ConfigEntryChoosed)
 			frame.txt$ = ""
-			Array_Configs(x-1)=""
+			Array_Configs[x-1]=""
 			Return True
 		Else
 		 	Return False		
@@ -565,35 +568,35 @@ Function ParseAdditional(name$)
 	Else If Instr(name$,"specialprobability") <> 0 Then
 		SpecialProbability	= findvalue#(name$,1,100) 		
 	Else If Instr(name$,"specialhaste") <> 0 Then	
-		SpecialGames    = (SpecialGames Or Int(findvalue#(name$,0,1)) )
+		SpecialGames    = (SpecialGames | Int(findvalue#(name$,0,1)) Shl 0)
 	Else If Instr(name$,"specialboom") <> 0 Then	
-		SpecialGames    = (SpecialGames Or (Int(findvalue#(name$,0,1)))*2)
+		SpecialGames    = (SpecialGames | (Int(findvalue#(name$,0,1))) Shl 1)
 	Else If Instr(name$,"specialhaha") <> 0 Then	
-		SpecialGames    = (SpecialGames Or (Int(findvalue#(name$,0,1)))*4)
+		SpecialGames    = (SpecialGames | (Int(findvalue#(name$,0,1))) Shl 2)
 	Else If Instr(name$,"specialnukem") <> 0 Then	
-		SpecialGames    = (SpecialGames Or (Int(findvalue#(name$,0,1)))*8)
+		SpecialGames    = (SpecialGames | (Int(findvalue#(name$,0,1))) Shl 3)
 	Else If Instr(name$,"specialsimple") <> 0 Then	
-		SpecialGames    = (SpecialGames Or (Int(findvalue#(name$,0,1)))*16)
+		SpecialGames    = (SpecialGames | (Int(findvalue#(name$,0,1))) Shl 4)
 	Else If Instr(name$,"specialrocknroll") <> 0 Then	
-		SpecialGames    = (SpecialGames Or (Int(findvalue#(name$,0,1)))*32)
+		SpecialGames    = (SpecialGames | (Int(findvalue#(name$,0,1))) Shl 5)
 	Else If Instr(name$,"specialrunningman") <> 0 Then	
-		SpecialGames    = (SpecialGames Or (Int(findvalue#(name$,0,1)))*64)
+		SpecialGames    = (SpecialGames | (Int(findvalue#(name$,0,1))) Shl 6)
 	Else If Instr(name$,"???darkness") <> 0 Then	
-		QuestionItems   = (QuestionItems Or (Int(findvalue#(name$,0,1))))
+		QuestionItems   = (QuestionItems | (Int(findvalue#(name$,0,1))) Shl 0)
 	Else If Instr(name$,"???inverted") <> 0 Then	
-		QuestionItems   = (QuestionItems Or (Int(findvalue#(name$,0,1)))*2)
+		QuestionItems   = (QuestionItems | (Int(findvalue#(name$,0,1))) Shl 1)
 	Else If Instr(name$,"???smallbomb") <> 0 Then	
-		QuestionItems   = (QuestionItems Or (Int(findvalue#(name$,0,1)))*4)
+		QuestionItems   = (QuestionItems | (Int(findvalue#(name$,0,1))) Shl 2)
 	Else If Instr(name$,"???wallbomb") <> 0 Then	
-		QuestionItems   = (QuestionItems Or (Int(findvalue#(name$,0,1)))*8)
+		QuestionItems   = (QuestionItems | (Int(findvalue#(name$,0,1))) Shl 3)
 	Else If Instr(name$,"???nobomb") <> 0 Then	
-		QuestionItems   = (QuestionItems Or (Int(findvalue#(name$,0,1)))*16)
+		QuestionItems   = (QuestionItems | (Int(findvalue#(name$,0,1))) Shl 4)
 	Else If Instr(name$,"???bombshit") <> 0 Then	
-		QuestionItems   = (QuestionItems Or (Int(findvalue#(name$,0,1)))*32)
+		QuestionItems   = (QuestionItems | (Int(findvalue#(name$,0,1))) Shl 5)
 	Else If Instr(name$,"???slowdown") <> 0 Then	
-		QuestionItems   = (QuestionItems Or (Int(findvalue#(name$,0,1)))*64)
+		QuestionItems   = (QuestionItems | (Int(findvalue#(name$,0,1))) Shl 6)
 	Else If Instr(name$,"???personalstop") <> 0 Then	
-		QuestionItems   = (QuestionItems Or (Int(findvalue#(name$,0,1)))*128)
+		QuestionItems   = (QuestionItems | (Int(findvalue#(name$,0,1))) Shl 7)
 	Else If Instr(name$,"crumblewalls") <> 0 Then
 		CrumbleWalls		= findvalue#(name$,0,1)
 	EndIf
@@ -605,10 +608,10 @@ End Function
 '-------------------------------------------------------------------------
 Function findvalue#(name$,Min#,Max#)
 
-	pos1 = Instr(name$,"=")+1
-	pos2 = Instr(name$,"'")
+	Local pos1 = Instr(name$,"=")+1
+	Local pos2 = Instr(name$,";")
 	If pos2 = 0 Then pos2 = Len(name$)+1
-	x#=Mid(name$,pos1,pos2-pos1)
+	Local x#=Float(Mid(name$,pos1,pos2-pos1))
 	
 	If x < Min Then
 		Return Min
@@ -630,34 +633,36 @@ End Function
 
 '-------------------------------------------------------------------------
 Function HS_Insert(Name$,Score,Date$)
-	If Score<=HSScore(10) Then Return
-	x=10
-	While (HSScore(x)<Score) And (x>=1)
+	If Score<=HSScore[9] Then Return
+	Local x=9
+	While (HSScore[x]<Score) And (x>=0)
 		x=x-1
 	Wend
 	x=x+1
-	For y=10 To x Step -1
-		HSName$(y)=HSName$(y-1)
-		HSScore(y)=HSScore(y-1)
-		HSDate$(y)=HSDate$(y-1)
+	For Local y=9 To x Step -1
+		HSName$[y]=HSName$[y-1]
+		HSScore[y]=HSScore[y-1]
+		HSDate$[y]=HSDate$[y-1]
 	Next
-	HSName$(x)=Name$
-	HSScore(x)=Score
-	HSDate$(x)=Date$
+	HSName$[x]=Name$
+	HSScore[x]=Score
+	HSDate$[x]=Date$
 End Function
 
 
 '-------------------------------------------------------------------------
 Function HS_Save()
 	Local File:TStream
-	If FileType("data\confighighscore.dat")=1 Then
-		File=OpenFile("data\Highscore.dat")
+	If FileType("data/confighighscore.dat")=1 Then
+		File=OpenFile("data/Highscore.dat")
 	Else
-		File=WriteFile("data\Highscore.dat")
+		File=WriteFile("data/Highscore.dat")
 	EndIf
-	For Local X=1 To 10 
+	For Local X=0 To 9 
+		WriteInt(File,HSName$[x].length)
 		WriteString(File,HSName$[x])
 		WriteInt(File,HSScore[x])
+		WriteInt(File,HSDate$[x].length)
 		WriteString(File,HSDate$[x])
 	Next
 	CloseFile(File)
@@ -678,16 +683,19 @@ End Function
 
 '-------------------------------------------------------------------------
 Function Reg_Shuffle$(s$)
-	l=Len(s$)
-	s2$=String$("_",l)
+	Local l=Len(s$)
+	Local s2$
+	For Local x=1 To l
+		s2$=s2$+"_"
+	Next
 
-	y=9481+l
-	For x=1 To l
+	Local y=9481+l
+	For Local x=1 To l
 		y=y+Asc(Mid$(s$,x,1))
 	Next
 	SeedRnd(y)
 	
-	For x=1 To l
+	For Local x=1 To l
 		Repeat
 			y=Rand(l)
 		Until Mid$(s2$,y,1)="_"
@@ -701,13 +709,13 @@ End Function
 
 '-----------------------------------------------------------------------------------------------
 Function aReg_FindPathTo$(Folder$,Match$,depth)
-
-	dir=ReadDir(Folder$)
+	Local file$,subdir$
+	Local dir:Byte Ptr=ReadDir(Folder$)
 	Repeat
 		file$=Upper$(NextFile$(dir))
-'DebugLog "found "+Folder+"\"+file$
+'DebugLog "found "+Folder+"/"+file$
 		If file$="" Then Exit
-		If (FileType(folder$+"\"+file$)=1) And (match$=file$) Then Exit
+		If (FileType(folder$+"/"+file$)=1) And (match$=file$) Then Exit
 	Forever
 
 	CloseDir dir
@@ -721,9 +729,9 @@ Function aReg_FindPathTo$(Folder$,Match$,depth)
 			file$=Upper$(NextFile$(dir))
 			If file$="" Then Exit
 			If (file$<>".") And (file$<>"..") Then
-				If FileType(folder$+"\"+file$)=2 Then
-'Print "Scanning "+folder$+"\"+file$
-					subdir$=aReg_FindPathTo$(folder$+"\"+file$,Match$,depth-1)
+				If FileType(folder$+"/"+file$)=2 Then
+'Print "Scanning "+folder$+"/"+file$
+					subdir$=aReg_FindPathTo$(folder$+"/"+file$,Match$,depth-1)
 					If subdir$<>"" Then Exit
 				EndIf
 			EndIf
@@ -741,7 +749,7 @@ End Function
 '-----------------------------------------------------------------------------------------------
 Function aReg_Date2Integer(a$)
 	If Len(a$)<>11 Then Return
-	i%=(Int(Right$(a$,4))-1900)*372
+	Local i%=(Int(Right$(a$,4))-1900)*372
 	i=i+Int(Left$(a$,2))
 	Select Mid$(a$,4,3)
 	Case "Jan" i=i+( 0*31)
@@ -761,4 +769,4 @@ Function aReg_Date2Integer(a$)
 End Function
 
 
-''	DeadLineFile$="\MSREG98.DLL"
+''	DeadLineFile$="/MSREG98.DLL"

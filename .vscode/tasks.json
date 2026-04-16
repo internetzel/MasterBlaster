@@ -1,0 +1,26 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"type": "bmx",
+			"label": "BlitzMax: Default",
+			"detail": "Automatically generated BlitzMax task",
+			"funcargcasting": "warning",
+			"make": "application",
+			"apptype": "gui",
+			"source": "${workspaceFolder}/source/main.bmx",
+			"fullcompile": true,
+			"quick": false,
+			"hidpi": true,
+			"architecture": "x64",
+			"target": "macos",
+			"debug": false,
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"gdb": false,
+			"output": "main.exe"
+		}
+	]
+}
