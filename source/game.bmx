@@ -1513,6 +1513,7 @@ Function HandleMap()
 		EndIf
 		If q=1 Then
 			ItemCollection.Remove(Thing,False,False)
+			Item[Thing.Nr]=Null
 		Else
 '		If Item(z).Anim<>0 Then						' in use ?
 			If Thing.AnimTimer>0 Then				' Animated ?
@@ -1746,6 +1747,7 @@ Function HandleMap()
 						Thing.Anim=0					' remove Flame
 						Map[(x+16)/C_ItemX,(y+16)/C_ItemY].Item=0
 						ItemCollection.Remove(Thing,False,False)
+						Item[Thing.Nr]=Null
 
 					Case I_Wall							' WALL - STOPS
 						PutInMap((x+16)/C_ItemX, (y+16)/C_ItemY, Thing.Anim, Thing.Owner)
@@ -1753,6 +1755,7 @@ Function HandleMap()
 						Thing.Anim=0					' remove Wall
 						Map[(x+16)/C_ItemX,(y+16)/C_ItemY].Item=0
 						ItemCollection.Remove(Thing,False,False)
+						Item[Thing.Nr]=Null
 
 					End Select
 				EndIf

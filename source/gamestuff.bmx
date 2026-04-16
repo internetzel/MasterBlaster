@@ -468,6 +468,11 @@ Function NET_Listen()
 
 		Case 52										' Items received
 			ItemCollection.Clear()					' remove all Items
+			For Local i=0 Until C_MaxItems
+				Item[i]=Null
+			Next
+			ItemCounter=1
+			Check=ItemCounter
 			If (GameStatus=C___GAME) Then			' Only in game
 				While dat$<>""
 					While Item[ItemCounter]<>Null
@@ -1559,37 +1564,38 @@ End Function
 
 '------------------------------------------------------------------------------------- BuildItem
 Function BuildItem(mx,my,Anim,Owner)								' Returns Itemnumber
-	Check=ItemCounter
+	Local start=ItemCounter
 '	While Item[ItemCounter].Anim<>0
 	While Item[ItemCounter]<>Null
 		ItemCounter=ItemCounter + 1
 		If ItemCounter>C_MaxItems Then ItemCounter=1
-		If (ItemCounter=Check) Then	RuntimeError "GAMEENGINE : Item stack overflow !"
+		If (ItemCounter=start) Then	RuntimeError "GAMEENGINE : Item stack overflow !"
 	Wend
-	Item[ItemCounter]=New T_Item
-	Item[ItemCounter].Anim=Anim
-	Item[ItemCounter].x=mx*C_ItemX
-	Item[ItemCounter].y=my*C_ItemY
-	Item[ItemCounter].AnimTimer=Anim_Items[Anim].AnimTime	' Set Timer
-	Item[ItemCounter].Owner=Owner
-	Item[ItemCounter].LifeForce=0
-	Item[ItemCounter].Range=0
-	Item[ItemCounter].xx=0
-	Item[ItemCounter].yy=0
-	Item[ItemCounter].Move=0
-	Item[ItemCounter].MoveTimer=0
-	Item[ItemCounter].MaxMoveTime=0
-	Item[ItemCounter].Kind=Anim
-	Item[ItemCounter].PUp=0
-	Item[ItemCounter].Nr=ItemCounter
-'	Item[ItemCounter].FireType=0
-	ItemCollection.AddLast(Item[ItemCounter])
-	Map[mx,my].Item=ItemCounter
+	Local slot=ItemCounter
+	Item[slot]=New T_Item
+	Item[slot].Anim=Anim
+	Item[slot].x=mx*C_ItemX
+	Item[slot].y=my*C_ItemY
+	Item[slot].AnimTimer=Anim_Items[Anim].AnimTime	' Set Timer
+	Item[slot].Owner=Owner
+	Item[slot].LifeForce=0
+	Item[slot].Range=0
+	Item[slot].xx=0
+	Item[slot].yy=0
+	Item[slot].Move=0
+	Item[slot].MoveTimer=0
+	Item[slot].MaxMoveTime=0
+	Item[slot].Kind=Anim
+	Item[slot].PUp=0
+	Item[slot].Nr=slot
+'	Item[slot].FireType=0
+	ItemCollection.AddLast(Item[slot])
+	Map[mx,my].Item=slot
 	
-	ItemCounter=ItemCounter + 1
+	ItemCounter=slot + 1
 	If ItemCounter>C_MaxItems Then ItemCounter=1
 
-	Return Check
+	Return slot
 End Function
 
 
@@ -1644,6 +1650,9 @@ Function CreateLevel(Levelname$)
 	Next
 
 	ItemCollection.Clear()							' remove all Items
+	For Local i=0 Until C_MaxItems
+		Item[i]=Null
+	Next
 
 	RestoreData LevelData
 	Local vA$
@@ -1803,7 +1812,7 @@ Function LoadDefaultInput(tmp,nr=1)
 	If FileType(tmp_str$)=1 Then
 		Local File:TStream=OpenFile(tmp_str$)
 		
-		For Local i = 0 To C_MAX_INP_CODES-1
+		For Local i = 0 Until C_MAX_INP_CODES
 			InpDeviceCode[i,tmp] = ReadInt(File)
 		Next
 		
@@ -1860,7 +1869,7 @@ Function SaveDefaultInput(nr)
 			
 			If File = Null Then Return 0
 			
-			For Local i = 0 To C_MAX_INP_CODES-1
+			For Local i = 0 Until C_MAX_INP_CODES
 				WriteInt(File,InpDeviceCode[i,1])
 			Next
 			
@@ -2063,8 +2072,8 @@ AutoImageFlags MASKEDIMAGE | FILTEREDIMAGE
 	SetColor 255,255,255
 	DrawImage(Im_Image,0,0)
 	Im_Items=CreateImage(C_ItemX,C_ItemY,C_ItemCountX*C_ItemCountY,MASKEDIMAGE)
-	For Local y=0 To C_ItemCountY-1
-		For Local x=0 To C_ItemCountX-1
+	For Local y=0 Until C_ItemCountY
+		For Local x=0 Until C_ItemCountX
 			GrabImage(Im_Items,x*(C_ItemX+1)+1,y*(C_ItemY+1)+1,x+(y*C_ItemCountX))
 		Next
 	Next
@@ -2081,7 +2090,7 @@ End Function
 
 '---------------------------------------------------------------------------------------
 Function RemovePlayerImages()
-	For Local x = 0 To C_MaxPlayer-1
+	For Local x = 0 Until C_MaxPlayer
 		Im_Player_Exists[x] = True
 	Next
 	For Player = EachIn PlayerCollection
@@ -2096,7 +2105,7 @@ End Function
 '---------------------------------------------------------------------------------------
 Function LoadPlayerImages()
 
-	For Local x = 0 To C_MaxPlayer-1
+	For Local x = 0 Until C_MaxPlayer
 		Im_Player_Exists[x] = False
 	Next
 	
@@ -2202,7 +2211,7 @@ End Function
 
 '--------------------------------------------------------------------------------------- StopAllSounds
 Function StopAllSounds()
-	For Local x = 0 To C_MaxSounds-1
+	For Local x = 0 Until C_MaxSounds
 		If wav_id[x]<>Null Then StopChannel wav_id[x]
 	Next
 End Function
@@ -2651,7 +2660,7 @@ Function PixelSwarmSetState(nr,Method_$="activate1")
 			
 		Case "destroyall"
 			pixeldataCollection.Clear()
-			For Local i=0 To CMAXSWARMS-1
+			For Local i=0 Until CMAXSWARMS
 				If swarm[i] <> Null Then	swarm[i] = Null
 			Next
 			
@@ -2671,7 +2680,7 @@ Function PixelSwarmSetState(nr,Method_$="activate1")
 			Next
 		
 		Case "explodeall"
-			For Local i=0 To CMAXSWARMS-1
+			For Local i=0 Until CMAXSWARMS
 				If swarm[i] <> Null Then	swarm[i].kind = 1
 			Next
 			For Local pixel:pixeldata = EachIn pixeldataCollection
@@ -3126,7 +3135,7 @@ Function create_blurballs(direction=0)
 
 blurpage = CreateRenderImage(BLUR_W,BLUR_H)',1,1)
 'Create divide table
-For Local t = 0 To DIV_NUM-1
+For Local t = 0 Until DIV_NUM
 	div[t] = t / 5
 Next
 'give random values For speed, position etc
@@ -3194,7 +3203,7 @@ Function draw_blurballs()
 	Local r%,g%,b%
 	GetColor(r,g,b)
 	'Start X loop
-	For Local x = 0 To BLUR_W - 1
+	For Local x = 0 Until BLUR_W
 		Local xm = x - 1, xp = x + 1
 		'Check we dont go outside X array bounderies
 		If xm < 0 Then
@@ -3203,7 +3212,7 @@ Function draw_blurballs()
 			xp = 0
 		EndIf
 		'start y loop
-		For Local y = 0 To BLUR_H - 1
+		For Local y = 0 Until BLUR_H
 			Local ym = y - 1, yp = y + 1
 			'Check Y array bounds
 			If ym < 0 Then
