@@ -635,7 +635,7 @@ End Function
 Function HS_Insert(Name$,Score,Date$)
 	If Score<=HSScore[9] Then Return
 	Local x=9
-	While (HSScore[x]<Score) And (x>=0)
+	While (HSScore[x]<Score) And (x>0)
 		x=x-1
 	Wend
 	x=x+1

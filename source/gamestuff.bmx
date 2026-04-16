@@ -3298,8 +3298,8 @@ End Function
 Function init_starsky()
 	For Local i=0 To 350
 	Local starsky:starskydata = New starskydata
-	starsky.xpos = Rand (C_ScreenX)
-	starsky.ypos = Rand (C_ScreenY)
+	starsky.xpos = Rand (C_ScreenX - 1)
+	starsky.ypos = Rand (C_ScreenY - 1)
 	starsky.brightness = Rand(70,220)
 	starsky.dir = Rand (3,6)
 	starskydataCollection.AddLast(starsky)
@@ -3417,8 +3417,8 @@ Function GlitterInit(anzahl=100,xstart=0,xend=800,ystart=0,yend=600)
 	Local k=anzahl
 	Local screenPix:TPixmap = GrabPixmap(0, 0, GraphicsWidth(), GraphicsHeight())
 	While k <> 0
-		Local i=Rand(xstart,xend)
-		Local j=Rand(ystart,yend)
+		Local i=Rand(xstart,xend-1)
+		Local j=Rand(ystart,yend-1)
 		Local rgb= screenPix.ReadPixel (i,j)
 		If (rgb <> $ff000000) Then
 			Local glitter:glitterdata = New glitterdata
@@ -3430,7 +3430,6 @@ Function GlitterInit(anzahl=100,xstart=0,xend=800,ystart=0,yend=600)
 			glitterdataCollection.AddLast(glitter)
 			k=k-1
 		EndIf
-		k=k-1 'TODO: should not be necessary, but no(t enough) pixels seem to have color $ff000000
 	Wend
 		
 End Function
@@ -3472,7 +3471,7 @@ End Function
 Function GlitterDestroy(xstart=0,xend=800,ystart=0,yend=600)
 
 For Local glitter:glitterdata = EachIn glitterdataCollection
-		If glitter.xpos > xstart And glitter.xpos < xend And glitter.ypos > ystart And glitter.ypos < yend
+		If glitter.xpos >= xstart And glitter.xpos <= xend And glitter.ypos >= ystart And glitter.ypos <= yend
 			glitterdataCollection.Remove(glitter,False,False)
 		EndIf
 Next
@@ -3483,7 +3482,7 @@ End Function
 
 '-----------------------------------------------------------------------------------------------	
 Function DrawPixelAlpha(xpos,ypos,alpha,screenPix:TPixmap)
-
+  if xpos>=0 And xpos<screenPix.width And ypos>=0 And ypos<screenPix.height Then
 	Local rgb2= screenPix.ReadPixel (xpos,ypos)
 	Local r2  = ((rgb2 & $FF000000) Shr 16)
 	Local g2  = ((rgb2 & $FF00) Shr 8)
@@ -3497,7 +3496,7 @@ Function DrawPixelAlpha(xpos,ypos,alpha,screenPix:TPixmap)
   Local b3  = (255*alpha + b2*nalpha) Shr 8
 
 	screenPix.WritePixel xpos,ypos,((r3 Shl 16) + (g3 Shl 8) + b3)
-
+  EndIf
 End Function
 
 

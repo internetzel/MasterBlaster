@@ -1776,12 +1776,14 @@ Function ShowWins()
 	fadealpha("init")
 	
 	'Glitter Cups
+	SetClsColor 0,0,0
 	Cls
 	Local z=558 / MaxPlayer
 	Local y=70
 	For Player=EachIn PlayerCollection
 		For Local x=1 To Player.Wins
 			Local xx=75+(x*65)	
+			SetColor 255,255,255
 			DrawImage Im_Other,xx,y,12
 			SetColor 0,0,0
 			DrawRect xx-8,y-12,16,18
@@ -1837,6 +1839,8 @@ Function ShowWins()
 	Next
 	PixelSwarmInit(1,0,0,0,0,2,1,800,600,2)
 	If Joke Then PixelSwarmInit(2,0,0,0,0,2,1,800,600,0)
+
+	DebugLog( "ShowWins entering repeat loop" )
 	
 	Local fadeDone
   Repeat
