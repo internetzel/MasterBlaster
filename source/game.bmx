@@ -1783,11 +1783,11 @@ Function ShowWins()
 	For Player=EachIn PlayerCollection
 		For Local x=1 To Player.Wins
 			Local xx=75+(x*65)	
-			SetColor 255,255,255
 			DrawImage Im_Other,xx,y,12
 			SetColor 0,0,0
 			DrawRect xx-8,y-12,16,18
 			GlitterInit(50,xx-30,xx+30,y-30,y+30)
+			SetColor 255,255,255
 		Next
 		y=y + z
 	Next
@@ -1871,6 +1871,7 @@ Function ShowWins()
 							DrawImage Im_Other,xx,y,12
 							SetColor 0,0,0
 							DrawRect xx-8,y-12,16,18
+							SetColor 255,255,255
 							GlitterInit(50,xx-30,xx+30,y-30,y+30)
 						EndIf
 						y=y+z

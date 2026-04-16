@@ -900,16 +900,22 @@ Function Menu_DrawFrames()
 					DrawText ">"+Net_chat$,Frame.x1,Frame.y1
 				EndIf
 			ElseIf Frame.Name$="START" Or Frame.Name$="STARTLOCAL"
+				SetColor 255,255,255
 				DrawImage Im_Buttons,Frame.x1,Frame.y1,2+active
 			ElseIf Frame.Name$="ESCAPE" Or Frame.Name$="CREDITS"
+				SetColor 255,255,255
 				DrawImage Im_Buttons,Frame.x1,Frame.y1,4+active	
 			ElseIf Frame.Name$="QUIT"
+				SetColor 255,255,255
 				DrawImage Im_Buttons,Frame.x1,Frame.y1,0+active
 			ElseIf Frame.Name$="HIGHSCORES"
+				SetColor 255,255,255
 				DrawImage Im_Buttons,Frame.x1,Frame.y1,6+active
 			ElseIf Frame.Name$="STARTSERVER"
+				SetColor 255,255,255
 				DrawImage Im_Buttons,Frame.x1,Frame.y1,8+active
 			ElseIf Frame.Name$="JOINGAME"
+				SetColor 255,255,255
 				DrawImage Im_Buttons,Frame.x1,Frame.y1,10+active
 			EndIf
 		
