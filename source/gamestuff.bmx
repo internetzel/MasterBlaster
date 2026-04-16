@@ -580,7 +580,7 @@ Function NET_Listen()
 			Net_Comp=TempComp
 
 		Case 101									' Computer Left the game
-			Local TempComp:T_NetComp=Null'Menu_FindComp( NetMsgFrom() )
+			Local TempComp:T_NetComp=Menu_FindComp( NetMsgFrom() )
 			If TempComp<>Null
 				For Net_Player=EachIn Net_PlayerCollection
 					If Net_Player.CompID=TempComP.NetID Then
@@ -589,7 +589,7 @@ Function NET_Listen()
 					EndIf
 				Next
 				Menu_InfoText( TempComP.name$+" has left the game. " )
-				TempComp = Null
+				Net_CompCollection.Remove(TempComp,False,False)
 				Net_CompCount=Net_CompCount - 1
 			Else
 				Menu_InfoText("!!! UNKNOWN COMPUTER LEFT THE GAME !!!")
@@ -1086,7 +1086,7 @@ End Function
 
 '------------------------------------------------------------------------------------ IgniteBomb
 Function IgniteBomb(z)
-	If Item[z] = Null Then Return 'TODO: should this really be necessary?
+
 	Local x=(Item[z].x+16)/C_ItemX
 	Local y=(Item[z].y+16)/C_ItemY
 	
@@ -1185,6 +1185,7 @@ Function IgniteBomb(z)
 
 	EndIf
 
+	ItemCollection.Remove(Item[z],False,False)
 	Item[z] = Null								' Delete bomb
 	
 End Function
@@ -1993,7 +1994,7 @@ AutoImageFlags MASKEDIMAGE | FILTEREDIMAGE
 	Next
   old_bar_count = bar_count+1
 	
-	SetRenderImage(CreateRenderImage(UInt(ImageHeight(Im_Image)),UInt(ImageWidth(Im_Image))))						' cut the first line/row
+	SetRenderImage(CreateRenderImage(UInt(ImageWidth(Im_Image)),UInt(ImageHeight(Im_Image))))						' cut the first line/row
 	SetMaskColor 43,108,3
 	SetClsColor 43,108,3
 	Cls
@@ -2029,7 +2030,7 @@ AutoImageFlags MASKEDIMAGE | FILTEREDIMAGE
 	Next
   old_bar_count = bar_count+1
   
-	SetRenderImage(CreateRenderImage(UInt(ImageHeight(Im_Image)),UInt(ImageWidth(Im_Image))))						' cut the first line/row
+	SetRenderImage(CreateRenderImage(UInt(ImageWidth(Im_Image)),UInt(ImageHeight(Im_Image))))						' cut the first line/row
 	SetMaskColor 43,108,3
 	SetClsColor 43,108,3
 	Cls
@@ -2055,7 +2056,7 @@ AutoImageFlags MASKEDIMAGE | FILTEREDIMAGE
 	Next
   old_bar_count = bar_count+1
   
-	SetRenderImage(CreateRenderImage(UInt(ImageHeight(Im_Image)),UInt(ImageWidth(Im_Image))))						' cut the first line/row
+	SetRenderImage(CreateRenderImage(UInt(ImageWidth(Im_Image)),UInt(ImageHeight(Im_Image))))						' cut the first line/row
 '	SetMaskColor 19,55,51
 	SetMaskColor 43,108,3
 	SetClsColor 43,108,3
@@ -2106,7 +2107,7 @@ Function LoadPlayerImages()
 	For Player = EachIn PlayerCollection
 		If Im_Player_Exists[Player.Image] = False
 			Local TempImage:TImage = LoadImage("player/"+Im_Player[Player.Image].File$)
-			SetRenderImage(CreateRenderImage(UInt(ImageHeight(TempImage)),UInt(ImageWidth(TempImage))))	
+			SetRenderImage(CreateRenderImage(UInt(ImageWidth(TempImage)),UInt(ImageHeight(TempImage))))	
 			Cls
 			DrawImage(TempImage,0,0)
 			If TempImage=Null Then
@@ -2140,7 +2141,7 @@ Function LoadMenuPlayerImages()
 	Local x=0
 	Repeat
 		Local TempImage:TImage = LoadImage("player/"+Im_Player[x].File$)
-		SetRenderImage(CreateRenderImage(UInt(ImageHeight(TempImage)),UInt(ImageWidth(TempImage))))
+		SetRenderImage(CreateRenderImage(UInt(ImageWidth(TempImage)),UInt(ImageHeight(TempImage))))
 		Cls
 		DrawImage(TempImage,0,0)
 		If TempImage=Null Then

@@ -1744,14 +1744,14 @@ Function HandleMap()
 					Case I_Explosion					' EXPLOSION - DIES
 						Thing.Anim=0					' remove Flame
 						Map[(x+16)/C_ItemX,(y+16)/C_ItemY].Item=0
-						Thing = Null
+						ItemCollection.Remove(Thing,False,False)
 
 					Case I_Wall							' WALL - STOPS
 						PutInMap((x+16)/C_ItemX, (y+16)/C_ItemY, Thing.Anim, Thing.Owner)
 						Map[(x+16)/C_ItemX, (y+16)/C_ItemY].PUp = Thing.PUp
 						Thing.Anim=0					' remove Wall
 						Map[(x+16)/C_ItemX,(y+16)/C_ItemY].Item=0
-						Thing = Null
+						ItemCollection.Remove(Thing,False,False)
 
 					End Select
 				EndIf
