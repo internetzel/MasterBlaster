@@ -1007,10 +1007,9 @@ Function Menu_HandleMouse()
 	If click_lock > 0
 		click_lock = click_lock-1
 	Else
-		'If MouseHit(1) = 0
-		'	first_click = True
-	  	'ElseIf MouseHit(1) And ((MilliSecs()-mouse_oldtime) > mouse_time Or first_click) Then
-	  	If MouseHit(1) Then
+		If MouseDown(1) = 0
+			first_click = True
+	  	ElseIf MouseHit(1) And ((MilliSecs()-mouse_oldtime) > mouse_time Or first_click) Then
 			For Frame = EachIn FrameCollection
 				If (xmouse>=Frame.x1) And (xmouse<=Frame.x2) And (ymouse>=Frame.y1) And (ymouse<=Frame.y2)
 					If (Frame.locked = 0) Then Mouse_Click$=Frame.Name$
@@ -1018,13 +1017,13 @@ Function Menu_HandleMouse()
 			Next		
 			MouseHitx = xmouse
 			MouseHity = ymouse
-			'If first_click
-			'	mouse_time = 700
-			'	first_click = False
-			'Else mouse_time = 80
-		'EndIf  		
+			If first_click
+				mouse_time = 700
+				first_click = False
+			Else mouse_time = 80
+		EndIf  		
 					
-		'mouse_oldtime = MilliSecs()
+		mouse_oldtime = MilliSecs()
 		EndIf
 	EndIf
 	
