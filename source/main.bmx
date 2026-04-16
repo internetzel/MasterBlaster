@@ -206,7 +206,6 @@ Global MouseHity = -1
 '--- Sounds -------------
 Global Wav:TSound[C_MaxSounds]
 Global wav_id:TChannel[C_MaxSounds]
-Global WavPitch[120]
 Global MusicFile$[100]
 Global backmusic:TSound = Null
 Global backmusic_chn:TChannel

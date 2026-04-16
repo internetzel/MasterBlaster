@@ -388,7 +388,7 @@ Function GAMELOOP_JOINER()
 	  If (MusicTime=(MaxRoundTime/28)) And Pitch_on Then		' increase Musicpitch
 			MusicTime=0
 			MusicPitch=MusicPitch + 1
-			If Wav[0]<>Null Then SetChannelRate wav_id[0], MusicPitch * (1 * WavPitch[0]) /100
+			If Wav[0]<>Null Then SetChannelRate wav_id[0], Float(MusicPitch) /100
 		EndIf
 
 		If Paused<>0 Then
@@ -453,7 +453,7 @@ Repeat	'************************************************************************
 	If (MusicTime=(MaxRoundTime/28)) And Pitch_on Then		' increase Musicpitch
 		MusicTime=0
 		MusicPitch=MusicPitch + 1
-		If Wav[0]<>Null Then SetChannelRate wav_id[0], MusicPitch * (1 * WavPitch[0]) /100
+		If Wav[0]<>Null Then SetChannelRate wav_id[0], Float(MusicPitch) /100
 	EndIf
 
 	If Shrinking_On Then 	
@@ -1843,7 +1843,7 @@ Function ShowWins()
 	Next
 	PixelSwarmInit(1,0,0,0,0,2,1,800,600,2)
 	If Joke Then PixelSwarmInit(2,0,0,0,0,2,1,800,600,0)
-	
+
 	Local fadeDone
   Repeat
   	NET_Listen()

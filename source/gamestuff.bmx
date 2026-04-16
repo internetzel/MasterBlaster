@@ -2170,13 +2170,6 @@ End Function
 '------------------------------------------------------------------------------------ LoadSample
 Function LoadSample(Nr,Name$,Loop)
 'DebugLog "loading sample "+nr+":"+Name$
-	If Nr=0 Then
-		Local File:TStream=ReadFile(name$)
-		SeekStream(File,24+4)
-		WavPitch[Nr]=ReadByte(File) + ( ReadByte(File) * 256)
-		CloseFile File
-	EndIf
-'DebugLog "loading sample "+nr+":"+Name$+" @ "+WavPitch[Nr]
 	Local flags = 0
 	if Loop flags = SOUND_LOOP
 	Wav[Nr]=LoadSound(name$,flags)
@@ -2200,7 +2193,7 @@ Function PlayWav(Nr,Pitch,Pan#)
 	wav_id[Nr] = AllocChannel()
 	CueSound(Wav[Nr], wav_id[Nr])
 	If Pitch<>0 Then
-		SetChannelRate(wav_id[Nr],Pitch * (2 * WavPitch[Nr]) /100)
+		SetChannelRate(wav_id[Nr],Float(Pitch) * 2 /100)
 	EndIf
 	If Pan<>0 Then
 		SetChannelPan(wav_id[Nr],Pan)
