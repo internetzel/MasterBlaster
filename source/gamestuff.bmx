@@ -3592,10 +3592,10 @@ End Function
 '-----------------------------------------------------------------------------------------------
 Function DrawRectFrame(x#,y#,w#,h#)
 
-	DrawLine x, y, x + w, y         ' Top
-	DrawLine x, y + h, x + w, y + h ' Bottom
-	DrawLine x, y, x, y + h         ' Left
-	DrawLine x + w, y, x + w, y + h ' Right
+	DrawLine x, y, x + w - 1, y         ' Top
+	DrawLine x, y + h - 1, x + w - 1, y + h - 1 ' Bottom
+	DrawLine x, y, x, y + h - 1         ' Left
+	DrawLine x + w - 1, y, x + w - 1, y + h - 1 ' Right
 	
 End Function
 

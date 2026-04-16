@@ -1843,8 +1843,6 @@ Function ShowWins()
 	Next
 	PixelSwarmInit(1,0,0,0,0,2,1,800,600,2)
 	If Joke Then PixelSwarmInit(2,0,0,0,0,2,1,800,600,0)
-
-	DebugLog( "ShowWins entering repeat loop" )
 	
 	Local fadeDone
   Repeat

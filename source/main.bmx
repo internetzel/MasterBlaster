@@ -404,7 +404,7 @@ Cls
 SetRenderImage(frontimage)
 Cls
 
-Font_24=LoadImageFont( "font/ComicRelief-Regular.ttf",18,SMOOTHFONT )
+Font_24=LoadImageFont( "font/ComicRelief-Regular.ttf",17,SMOOTHFONT )
 SetImageFont Font_24
 
 
