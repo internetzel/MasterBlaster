@@ -8,6 +8,7 @@
 Strict
 Import Collections.ObjectList
 Import BRL.GNet
+Import Image.GIF
 
 Graphics 800,600
 HideMouse()
@@ -396,7 +397,7 @@ Next
 
 IPAddress$="85.178.236.190"
 
-Graphics C_ScreenX,C_ScreenY,32',x',C_ScreenDepth
+Graphics C_ScreenX,C_ScreenY,0',x',C_ScreenDepth
 SetClsColor 0,0,0
 SetBlend ALPHABLEND
 Cls

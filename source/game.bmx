@@ -2074,7 +2074,7 @@ End Function
 '------------------------------------------------------------------------------------ ShowWinner
 Function ShowWinner()
 
-	Local video_name$[C_MaxPlVideos]
+	Local gif_name$[C_MaxPlVideos]
 	
 	SetStatus(C___WINNER)
 	'PlayWav(Wav_Crowd,0,0)
@@ -2088,7 +2088,7 @@ Function ShowWinner()
 
 	Local z=0												' how much winner are there ?
 	Local maxscore = 0
-	Local movie = 0
+	Local gif:TImage = Null
 	For Player=EachIn PlayerCollection
 		If Player.Wins=WinsNeeded Then
 			
@@ -2096,22 +2096,32 @@ Function ShowWinner()
 				If Player.Score > maxscore Then
 					maxscore = Player.Score
 					Local dir:Byte Ptr=ReadDir("video/")
-					Local video_count = 0
+					Local gif_count = 0
 					Repeat
 						Local name$=NextFile$(dir)
 						If name$="" Then Exit
 						Local low_name$=Lower$(name$)
-						If Instr(low_name$,Lower$(Player.name$),1)<>0
-							video_name$[video_count] = name$
-							video_count = video_count+1					
+						If Right$(low_name$,4)=".gif" And Instr(low_name$,Lower$(Player.name$),1)<>0
+							gif_name$[gif_count] = name$
+							gif_count = gif_count+1					
 						EndIf
-					Until video_count >=C_MaxPlVideos
+					Until gif_count >=C_MaxPlVideos
 				  CloseDir dir
 				
-				  If video_count > 0 Then
-						Local video_nr = Rand(1,video_count)
-					  'If movie <> 0 Then CLOSEMOVIE movie
-						'movie=OPENMOVIE("video/"+video_name$(video_nr-1))
+				  If gif_count > 0 Then
+						Local gif_nr = Rand(1,gif_count)
+						' workaround for a TGifImage bug; avoid using its own method for converting to a TImage
+						Local temp_gif:TGifImage = TGifImage.Load("video/"+gif_name$[gif_nr-1])
+						If temp_gif <> Null Then
+							gif = CreateImage(temp_gif.w, temp_gif.h, temp_gif.layers)
+							SetRenderImage(CreateRenderImage(UInt(temp_gif.w), UInt(temp_gif.h)))
+							For Local i=0 Until temp_gif.layers
+								DrawPixmap temp_gif.ToPixmap(i),0,0
+								GrabImage gif,0,0,i
+								gif.frameDuration[i] = temp_gif.delays[i]
+							Next
+							SetRenderImage(Null)
+						EndIf
 					EndIf
 				EndIf
 			EndIf
@@ -2127,17 +2137,48 @@ Function ShowWinner()
 		HS_Insert(Player.Name$,Player.Score,CurrentDate$())
 	Next
 	
-	If movie <> 0 And Video_on Then
+	If gif <> Null And Video_on Then
 		FlushMouse
+		SetClsColor 0,0,0
+		Local gif_frame = 0
+		Local delay = gif.frameDuration[gif_frame]
+		Local gif_next_time = MilliSecs() + delay
+		Local gif_w = ImageWidth(gif)
+		Local gif_h = ImageHeight(gif)
+		Local gif_scale# = 1.0
+		Local gif_x# = 0
+		Local gif_y# = 0
+		If gif_w > 0 And gif_h > 0 Then
+			Local gif_scale_x# = Float(C_ScreenX) / Float(gif_w)
+			Local gif_scale_y# = Float(C_ScreenY) / Float(gif_h)
+			gif_scale = gif_scale_x
+			If gif_scale_y < gif_scale_x Then gif_scale = gif_scale_y
+			gif_x = (C_ScreenX - (gif_w * gif_scale)) / 2.0
+			gif_y = (C_ScreenY - (gif_h * gif_scale)) / 2.0
+		EndIf
+		Local gif_done = False
 		Repeat
-			'DRAWMOVIE movie,0,0,C_ScreenX,C_ScreenY
+			Cls
+			SetColor 255,255,255
+			SetScale gif_scale,gif_scale
+			DrawImage gif,gif_x,gif_y,gif_frame
+			SetScale 1.0,1.0
 			Flip
 			NET_Listen()
 			Action$=""
 			If (MouseHit(1)) Then Action$="ESC"
-		'Until movieplaying (movie) = 0  Or (Action$="ESC") Or (GameStatus<>C___WINNER)
-		Until True  Or (Action$="ESC") Or (GameStatus<>C___WINNER)
-		'CLOSEMOVIE movie
+			If (Action$="ESC") Or (GameStatus<>C___WINNER) Then gif_done = True
+			If gif_done = False And MilliSecs() >= gif_next_time Then
+				gif_frame = gif_frame + 1
+				If gif_frame >= gif.frames.Length Then
+					gif_done = True
+				Else
+					gif_next_time = MilliSecs() + delay
+					delay = gif.frameDuration[gif_frame]
+				EndIf
+			EndIf
+			WaitTimer(Timer)
+		Until gif_done
 		FlushMouse			
 	EndIf
 
