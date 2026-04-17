@@ -1,7 +1,7 @@
-Put your videos in here, name it like your name in the game. It will be shown when you win a match!
-You can put up to 100 videos for each player in here (random selection).
+Put your animated GIFs in here, name them like your name in the game. They will be shown when you win a match!
+You can put up to 100 GIFs for each player in here (random selection).
 
 example 
 
 player name: Ben
-video names: ben1.avi, ben2.mpg, benny.MPG, BEN15.mpeg, 23Ben.AVI, Ben, ....	
+gif names: ben1.gif, ben2.gif, benny.GIF, BEN15.Gif, 23Ben.gif, Ben.gif, ....
