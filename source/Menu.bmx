@@ -227,7 +227,14 @@ Function Menu_Main()
 	
 	starfield_destroy()
 	
-	If Mouse_Click$="QUIT" Then	PlayWav(WAV_MouseError,0,0)
+	If Mouse_Click$="QUIT" Then
+		PlayWav(WAV_MouseError,0,0)
+		While ChannelPlaying(wav_id[WAV_MouseError])
+			Cls
+			Flip
+			WaitTimer(Timer)
+		Wend
+	EndIf
 		
 	FrameCollection.Clear()							' remove frames
 	Im_Image = Null
