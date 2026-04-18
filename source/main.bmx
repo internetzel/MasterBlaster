@@ -333,7 +333,7 @@ Global in[BLUR_W,BLUR_H]
 'divide array used To speed it up a bit
 Global div[DIV_NUM]
 'create an image To draw blur To
-Global blurpage:TRenderImage
+Global blurpage:TImage
 '--------------------------------------------------
 
 '----- Joinerdata

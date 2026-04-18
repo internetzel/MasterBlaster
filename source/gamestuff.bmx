@@ -3126,7 +3126,7 @@ End Function
 '-----------------------------------------------------------------------------------------------	
 Function create_blurballs(direction=0)
 
-blurpage = CreateRenderImage(BLUR_W,BLUR_H)',1,1)
+blurpage = CreateImage(BLUR_W,BLUR_H,1,MASKEDIMAGE)
 'Create divide table
 For Local t = 0 Until DIV_NUM
 	div[t] = t / 5
@@ -3192,9 +3192,7 @@ Function draw_blurballs()
 	in[b.x,b.y] = cr Shl 16 | cg Shl 8 | cb
 	Next     	
 	'set buffer To page Then lock the buffer
-	SetRenderImage(blurpage)
-	Local r%,g%,b%
-	GetColor(r,g,b)
+	Local screenPix:TPixmap = LockImage(blurpage)
 	'Start X loop
 	For Local x = 0 Until BLUR_W
 		Local xm = x - 1, xp = x + 1
@@ -3238,13 +3236,10 @@ Function draw_blurballs()
 			If(cb < 0)cb = 0
 			'Write back values To IN array
 			in[x,y] = cr Shl 16 | cg Shl 8 | cb
-			SetColor(cr,cg,cb)
-			Plot(x,y)
-			'WritePixelFast x,y,in[x,y] TODO: maybe use pixmap?
+			WritePixel screenPix,x,y,($FF Shl 24 | in[x,y])
 		Next
 	Next
-	SetColor(r,g,b)
-SetRenderImage(Null)
+UnlockImage blurpage
 TileImage blurpage,0,0
 End Function
 
