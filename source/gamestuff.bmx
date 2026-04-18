@@ -1371,19 +1371,19 @@ Function InitRound()
 	
 	Cls
 	SetColor 255,255,255
-	DrawText "3",400-TextWidth("3")/2,300-TextHeight("3")/2
+	DrawText "3",400-TextWidth("3")/2,300-TextHeight("3")/4 ' for Highlight LET we get the double of the real font height!
 	PixelSwarmInit(0,C_ScreenX/2,300,5,$ffffffff,0,0.5)
 	PixelSwarmInit(1,C_ScreenX/2,300,5,$ffffffff,1,0.5)
 	Cls
-	DrawText "2",400-TextWidth("2")/2,300-TextHeight("2")/2
+	DrawText "2",400-TextWidth("2")/2,300-TextHeight("2")/4
 	PixelSwarmInit(2,C_ScreenX/2,300,5,$ffffffff,0,0.5)
 	PixelSwarmInit(3,C_ScreenX/2,300,5,$ffffffff,1,0.5)
 	Cls
-	DrawText "1",400-TextWidth("1")/2,300-TextHeight("1")/2
+	DrawText "1",400-TextWidth("1")/2,300-TextHeight("1")/4
 	PixelSwarmInit(4,C_ScreenX/2,300,5,$ffffffff,0,0.5)
 	PixelSwarmInit(5,C_ScreenX/2,300,5,$ffffffff,1,0.5)
 	Cls
-	DrawText "GO!",400-TextWidth("GO!")/2,300-TextHeight("GO!")/2
+	DrawText "GO!",400-TextWidth("GO!")/2,300-TextHeight("GO!")/4
 	PixelSwarmInit(6,C_ScreenX/2,300,5,$ffffffff,0,0.5)
 	PixelSwarmInit(7,C_ScreenX/2,300,5,$ffffffff,1,0.5)
 
@@ -1394,14 +1394,14 @@ Function InitRound()
   	SetImageFont Font
   	
  		Cls
-		DrawText "SPECIAL",400-TextWidth("SPECIAL")/2,150-TextHeight("SPECIAL")/2
+		DrawText "SPECIAL",400-TextWidth("SPECIAL")/2,150-TextHeight("SPECIAL")/4 ' for Highlight LET we get the double of the real font height!
 		PixelSwarmInit(8,C_ScreenX/2,100,10,0,0,0.5)
 		PixelSwarmInit(9,C_ScreenX/2,100,10,0,1,0.5)
 		
   	Cls
 		Select gSpecialRound
 		Case 1
-			DrawText "HASTE",400-TextWidth("HASTE")/2,450-TextHeight("HASTE")/2
+			DrawText "HASTE",400-TextWidth("HASTE")/2,450-TextHeight("HASTE")/4
 			PixelSwarmInit(10,C_ScreenX/2,500,10,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,10,$FF8888FF,1,0.5)
 			
@@ -1410,7 +1410,7 @@ Function InitRound()
 				Player.BombTicks=30
 			Next
 		Case 2
-			DrawText "BOOM",400-TextWidth("BOOM")/2,450-TextHeight("BOOM")/2
+			DrawText "BOOM",400-TextWidth("BOOM")/2,450-TextHeight("BOOM")/4
 			PixelSwarmInit(10,C_ScreenX/2,500,10,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,10,$FF8888FF,1,0.5)
 			For Player=EachIn PlayerCollection
@@ -1418,7 +1418,7 @@ Function InitRound()
 				Player.Bombs=50
 			Next
 		Case 3
-			DrawText "HAHA",400-TextWidth("HAHA")/2,450-TextHeight("HAHA")/2
+			DrawText "HAHA",400-TextWidth("HAHA")/2,450-TextHeight("HAHA")/4
 			PixelSwarmInit(10,C_ScreenX/2,500,10,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,10,$FF8888FF,1,0.5)
 			For Player=EachIn PlayerCollection
@@ -1426,7 +1426,7 @@ Function InitRound()
 				Player.DiseaseTimer=29999
 			Next
 		Case 4
-			DrawText "NUKE'EM",400-TextWidth("NUKE'EM")/2,450-TextHeight("NUKE'EM")/2
+			DrawText "NUKE'EM",400-TextWidth("NUKE'EM")/2,450-TextHeight("NUKE'EM")/4
 			PixelSwarmInit(10,C_ScreenX/2,500,10,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,10,$FF8888FF,1,0.5)
 			For Player=EachIn PlayerCollection
@@ -1440,7 +1440,7 @@ Function InitRound()
 				Player.GhostFrame=0
 			Next
 		Case 5
-			DrawText "SIMPLE",400-TextWidth("SIMPLE")/2,450-TextHeight("SIMPLE")/2
+			DrawText "SIMPLE",400-TextWidth("SIMPLE")/2,450-TextHeight("SIMPLE")/4
 			PixelSwarmInit(10,C_ScreenX/2,500,10,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,10,$FF8888FF,1,0.5)
 			For Player=EachIn PlayerCollection
@@ -1459,8 +1459,8 @@ Function InitRound()
 				Next
 			Next
 		Case 6
-			DrawText "ROCK'N'",400-TextWidth("ROCK'N'")/2,350-TextHeight("ROCK'N'")/2
-			DrawText "ROLL",400-TextWidth("ROLL")/2,500-TextHeight("ROLL")/2
+			DrawText "ROCK'N'",400-TextWidth("ROCK'N'")/2,350-TextHeight("ROCK'N'")/4
+			DrawText "ROLL",400-TextWidth("ROLL")/2,500-TextHeight("ROLL")/4
 			PixelSwarmInit(10,C_ScreenX/2,500,5,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,5,$FF8888FF,1,0.5)
 			For Player=EachIn PlayerCollection
@@ -1480,8 +1480,8 @@ Function InitRound()
 			Next
 			
 			Case 7
-			DrawText "RUNNING",400-TextWidth("RUNNING")/2,350-TextHeight("RUNNING")/2
-			DrawText "MAN",400-TextWidth("MAN")/2,500-TextHeight("MAN")/2
+			DrawText "RUNNING",400-TextWidth("RUNNING")/2,350-TextHeight("RUNNING")/4
+			DrawText "MAN",400-TextWidth("MAN")/2,500-TextHeight("MAN")/4
 			PixelSwarmInit(10,C_ScreenX/2,500,5,$FF8888FF,0,0.5)
 			PixelSwarmInit(11,C_ScreenX/2,500,5,$FF8888FF,1,0.5)
 			For Player=EachIn PlayerCollection

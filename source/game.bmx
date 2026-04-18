@@ -2188,7 +2188,7 @@ Function ShowWinner()
 	Local TempFont:TImageFont=LoadImageFont("font/Highlight LET.ttf",200, BOLDFONT | SMOOTHFONT )
 	SetImageFont TempFont
 	Cls
-	DrawText "WINNER",400-TextWidth("WINNER")/2,200-TextHeight("WINNER")/2
+	DrawText "WINNER",400-TextWidth("WINNER")/2,200-TextHeight("WINNER")/4 ' for Highlight LET we get the double of the real font height!
 	PixelSwarmInit(0,400,300,15,$ffffffff,0,0.5)
 	PixelSwarmInit(1,400,300,15,$ffffffff,1,0.5)
 	TempFont = Null
