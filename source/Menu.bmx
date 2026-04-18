@@ -628,13 +628,13 @@ End Function
 
 '------------------------------------------------------------------------------------- PrintInfo
 Function Menu_PrintInfo()
-	Local y=(TextHeight("ý")*20)+10 'TODO: TextHeight("ý") seems to be to large!
+	Local y=(TextHeight("ý")*20)+10
 	Local r=6
 	SetColor 255,255,255
 	For InfoText:T_InfoText=EachIn InfoTextCollection
 		If r>0
 			DrawText InfoText.txt$,545,y
-			y=y-TextHeight("ý") 'TODO: TextHeight("ý") seems to be to large!
+			y=y-TextHeight("ý")
 			r=r-1
 		Else
 			InfoTextCollection.Remove(InfoText,False,False)

@@ -1721,7 +1721,7 @@ Function HandleMap()
 								Thing.x=x
 								Thing.y=y
 							EndIf
-'							Map[(Thing.x+16)/C_ItemX, (Thing.y+16)/C_ItemY].Item=z TODO: this can't do anything as z is undefined here; all other lines referring to z have been commented out, so this seems to have been an oversight!
+'							Map[(Thing.x+16)/C_ItemX, (Thing.y+16)/C_ItemY].Item=z
 							If ((Thing.x+16)/C_ItemX<>(x+16)/C_ItemX) Or ((Thing.y+16)/C_ItemY<>(y+16)/C_ItemY) Then
 								PutInMap((Thing.x+16)/C_ItemX, (Thing.y+16)/C_ItemY, I_Explosion, Thing.Owner)
 							EndIf
