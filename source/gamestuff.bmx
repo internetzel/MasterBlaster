@@ -318,7 +318,7 @@ Function NET_Listen()
 
 		Case 2										' Got Hoststatus
 			Local HisStatus=Int(Left$(Dat$,2))
-			gSpecialRound=Int(Right$(Dat$,2))'!
+			gSpecialRound=Int(Right$(Dat$,2))
 			If HisStatus<>GameStatus Then			' wrong condition ??
 
 				Select HisStatus					' change Status...

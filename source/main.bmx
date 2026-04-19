@@ -397,7 +397,7 @@ Next
 
 IPAddress$="85.178.236.190"
 
-Graphics C_ScreenX,C_ScreenY,0',x',C_ScreenDepth
+Graphics 800,600,32',x',C_ScreenDepth
 SetClsColor 0,0,0
 SetBlend ALPHABLEND
 Cls

@@ -393,7 +393,8 @@ Function GAMELOOP_JOINER()
 
 		If Paused<>0 Then
 			SetColor 0,0,0'50,50,255
-			DrawText "PAUSE",400-TextWidth("PAUSE")/2,-TextHeight("PAUSE")/2
+			DrawText "PAUSE",400-TextWidth("PAUSE")/2,300-TextHeight("PAUSE")/2
+			SetColor 255,255,255
 		EndIf
 		
 	EndIf
@@ -495,7 +496,8 @@ Repeat	'************************************************************************
 		DrawPlayers()
 		If Paused<>0 Then
 			SetColor 0,0,0'50,50,255
-			DrawText "PAUSE",400-TextWidth("PAUSE")/2,-TextHeight("PAUSE")/2
+			DrawText "PAUSE",400-TextWidth("PAUSE")/2,300-TextHeight("PAUSE")/2
+			SetColor 255,255,255
 			If Net_Type=2 Then NET_Broadcast("TIMER")
 		EndIf
 	EndIf
