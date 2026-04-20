@@ -576,7 +576,7 @@ Function NET_Listen()
 			
 			Local TempComp:T_NetComp=Net_Comp
 			Net_Comp = New T_NetComp
-			Net_ComP.NetID=0'NetMsgFrom()
+			Net_ComP.NetID=NetMsgFrom()
 			Net_ComP.Name$=name$
 			Net_ComP.IsHost=False
 			Net_CompCollection.AddLast(Net_Comp)

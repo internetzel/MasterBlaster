@@ -20,6 +20,10 @@ Type T_NetMsg
 	Field reliable
 End Type
 
+Type T_NetGameRemoteInfo
+	Field assignedId
+End Type
+
 Global netmsg_queue:TObjectList = Null                   ' Lazy initialized
 Global netmsg_current:T_NetMsg = Null
 Global netmsg_last_sent:T_NetMsg = Null
@@ -27,9 +31,20 @@ Global netmsg_last_sent:T_NetMsg = Null
 '--- NetGame Session State ---
 Global netgame_session_name$ = ""
 Global netgame_is_host = False
-Global netgame_player_id = 1
+Const NETGAME_HOST_ID = 1
+Const NETGAME_SLOT_ID = 0
+Const NETGAME_SLOT_RELIABLE = 4
+Const NETGAME_SLOT_ASSIGN_ID = 5
+Const NETGAME_SLOT_KIND = 31
+Const NETGAME_KIND_PLAYER = 1
+Const NETGAME_MSG_ASSIGN_ID = 10001
+Const NETGAME_ASSIGN_TIMEOUT_MS = 5000
+
+Global netgame_player_id = 0
+Global netgame_next_host_id = NETGAME_HOST_ID + 1
 Global netgame_active = False
 Global netgame_listen_port = 5001
+Global netgame_trace_verbose = False
 
 
 '-----------------------------------------------------------------------------------------------
@@ -47,6 +62,177 @@ Function GNet_EnsureInitialized()
 	EndIf
 End Function
 
+Function NetGame_TraceVerbose(msg:T_NetMsg, prefix$="NetMsg", assign_id = 0)
+	If Not netgame_trace_verbose Then Return
+	Local data_len = Len(msg.msgData$)
+	Local log$ = prefix$ + ": type=" + msg.msgType + " from=" + msg.msgFrom + " to=" + msg.msgTo + " reliable=" + msg.reliable + " len=" + data_len + " assign=" + assign_id
+	DebugLog log$
+End Function
+
+Function NetGame_GetRemoteInfo:T_NetGameRemoteInfo(obj:TGNetObject)
+	Return T_NetGameRemoteInfo(GetGNetTarget(obj))
+End Function
+
+Function NetGame_GetRemoteAssignedId(obj:TGNetObject)
+	Local info:T_NetGameRemoteInfo = NetGame_GetRemoteInfo(obj)
+	If info <> Null Then Return info.assignedId
+	Return 0
+End Function
+
+Function NetGame_SetRemoteAssignedId(obj:TGNetObject, assignedId)
+	Local info:T_NetGameRemoteInfo = NetGame_GetRemoteInfo(obj)
+	If info = Null Then
+		info = New T_NetGameRemoteInfo
+		SetGNetTarget(obj, info)
+	EndIf
+	info.assignedId = assignedId
+End Function
+
+Function NetGame_DropRemote(remote_obj:TGNetObject, reason$)
+	If remote_obj = Null Then Return
+	DebugLog("AssignId: drop remote - " + reason$)
+	Select GNetObjectState(remote_obj)
+		Case GNET_CREATED, GNET_MODIFIED, GNET_SYNCED
+			CloseGNetObject(remote_obj)
+	EndSelect
+	If gnet_remote_players <> Null And gnet_remote_players.Contains(remote_obj) Then
+		gnet_remote_players.Remove(remote_obj)
+	EndIf
+End Function
+
+Function NetGame_HandleAssignMessage(net_msg:T_NetMsg, assign_id)
+	If gnet_player = Null Then Return
+	If net_msg.msgFrom <> NETGAME_HOST_ID Then
+		DebugLog("AssignId: ignored non-host sender=" + net_msg.msgFrom)
+		Return
+	EndIf
+	If assign_id <= 0 Then Return
+	netgame_player_id = assign_id
+	SetGNetInt(gnet_player, NETGAME_SLOT_ID, assign_id)
+	DebugLog("AssignId: received id=" + assign_id + " from=" + net_msg.msgFrom)
+End Function
+
+Function NetGame_SendAssignId(remote_obj:TGNetObject, assigned_id)
+	If gnet_host = Null Or remote_obj = Null Then Return
+	Local msg:TGNetObject = CreateGNetMessage(gnet_host)
+	If msg = Null Then Return
+	SetGNetInt(msg, 0, NETGAME_MSG_ASSIGN_ID)
+	SetGNetString(msg, 1, "")
+	SetGNetInt(msg, 2, NETGAME_HOST_ID)
+	SetGNetInt(msg, 3, assigned_id)
+	SetGNetInt(msg, NETGAME_SLOT_RELIABLE, 1)
+	SetGNetInt(msg, NETGAME_SLOT_ASSIGN_ID, assigned_id)
+	SendGNetMessage(msg, remote_obj)
+	DebugLog("AssignId: sent id=" + assigned_id)
+	Select GNetObjectState(msg)
+		Case GNET_CREATED, GNET_MODIFIED, GNET_SYNCED
+			CloseGNetObject(msg)
+	EndSelect
+End Function
+
+Function NetGame_AssignRemoteIdIfNeeded(remote_obj:TGNetObject)
+	If Not netgame_is_host Then Return
+	If remote_obj = Null Then Return
+	If GetGNetInt(remote_obj, NETGAME_SLOT_KIND) <> NETGAME_KIND_PLAYER Then Return
+
+	Local remote_id = GetGNetInt(remote_obj, NETGAME_SLOT_ID)
+	Local assigned_id = NetGame_GetRemoteAssignedId(remote_obj)
+	If assigned_id = 0 Then
+		If remote_id > 0 Then
+			NetGame_DropRemote(remote_obj, "client-provided id=" + remote_id)
+			Return
+		EndIf
+	EndIf
+
+	If assigned_id = 0 Then
+		assigned_id = netgame_next_host_id
+		netgame_next_host_id = netgame_next_host_id + 1
+		NetGame_SetRemoteAssignedId(remote_obj, assigned_id)
+		DebugLog("AssignId: host assigned id=" + assigned_id)
+	EndIf
+
+	If remote_id > 0 And remote_id <> assigned_id Then
+		NetGame_DropRemote(remote_obj, "id mismatch remote=" + remote_id + " assigned=" + assigned_id)
+		Return
+	EndIf
+
+	If remote_id = assigned_id Then Return
+
+	NetGame_SendAssignId(remote_obj, assigned_id)
+End Function
+
+Function NetGame_PollNetwork()
+	NetMsg_EnsureQueue()
+	If gnet_host = Null Then Return
+
+	' Synchronize GNet state
+	GNetSync(gnet_host)
+
+	' Update remote player list
+	GNet_UpdateRemotePlayers()
+
+	' Process any incoming messages
+	Local messages:TList = GNetMessages(gnet_host)
+	For Local msg_obj:TGNetObject = EachIn messages
+		' Extract message data from GNet object slots
+		Local msg_type = GetGNetInt(msg_obj, 0)
+		Local msg_data$ = GetGNetString(msg_obj, 1)
+		Local msg_from = GetGNetInt(msg_obj, 2)
+		Local msg_to = GetGNetInt(msg_obj, 3)
+		Local msg_reliable = GetGNetInt(msg_obj, NETGAME_SLOT_RELIABLE)
+		Local assign_id = GetGNetInt(msg_obj, NETGAME_SLOT_ASSIGN_ID)
+		
+		Local net_msg:T_NetMsg = New T_NetMsg
+		net_msg.msgType = msg_type
+		net_msg.msgData$ = msg_data$
+		net_msg.msgFrom = msg_from
+		net_msg.msgTo = msg_to
+		net_msg.reliable = msg_reliable
+		
+		NetGame_TraceVerbose(net_msg, "RecvNetMsg", assign_id)
+		If msg_type = NETGAME_MSG_ASSIGN_ID Then
+			Local target:TGNetObject = GNetMessageObject(msg_obj)
+			If target = gnet_player Then
+				NetGame_HandleAssignMessage(net_msg, assign_id)
+			EndIf
+		Else
+			netmsg_queue.AddLast(net_msg)
+		EndIf
+		
+		' Clean up message object to prevent memory leak
+		Select GNetObjectState(msg_obj)
+			Case GNET_CREATED, GNET_MODIFIED, GNET_SYNCED
+				CloseGNetObject(msg_obj)
+		EndSelect
+	Next
+End Function
+
+Function NetGame_WaitForAssignedId(timeout_ms = NETGAME_ASSIGN_TIMEOUT_MS)
+	Local start_ms = MilliSecs()
+	While MilliSecs() - start_ms < timeout_ms
+		NetGame_PollNetwork()
+		If netgame_player_id > 0 Then Return True
+		Delay(5)
+	Wend
+	DebugLog("AssignId: timeout waiting for id")
+	Return False
+End Function
+
+Function GNet_FindRemotePlayerById:TGNetObject(target_id)
+	If gnet_remote_players = Null Then Return Null
+	For Local remote_player:TGNetObject = EachIn gnet_remote_players
+		Local slot_id = GetGNetInt(remote_player, NETGAME_SLOT_ID)
+		If slot_id = target_id Then
+			Return remote_player
+		EndIf
+		Local info:T_NetGameRemoteInfo = NetGame_GetRemoteInfo(remote_player)
+		If info <> Null And info.assignedId = target_id Then
+			Return remote_player
+		EndIf
+	Next
+	Return Null
+End Function
+
 
 '-----------------------------------------------------------------------------------------------
 ' SendNetMsg - Send a network message via GNet
@@ -62,13 +248,20 @@ End Function
 '-----------------------------------------------------------------------------------------------
 Function SendNetMsg(msgType, data$, senderID, receiverID = 0, reliable = 1)
 	' Store for reference (even in single-player mode for debugging)
+	Local actual_sender = senderID
+	If gnet_player <> Null Then
+		Local local_id = GetGNetInt(gnet_player, NETGAME_SLOT_ID)
+		If local_id <> 0 Then actual_sender = local_id
+	EndIf
+
 	Local stored_msg:T_NetMsg = New T_NetMsg
 	stored_msg.msgType = msgType
 	stored_msg.msgData$ = data$
-	stored_msg.msgFrom = senderID
+	stored_msg.msgFrom = actual_sender
 	stored_msg.msgTo = receiverID
 	stored_msg.reliable = reliable
 	netmsg_last_sent = stored_msg
+	NetGame_TraceVerbose(stored_msg, "SendNetMsg")
 	
 	If gnet_host = Null Or gnet_player = Null Then Return
 	
@@ -83,8 +276,9 @@ Function SendNetMsg(msgType, data$, senderID, receiverID = 0, reliable = 1)
 	' Slot 3: receiver ID
 	SetGNetInt(msg, 0, msgType)
 	SetGNetString(msg, 1, data$)
-	SetGNetInt(msg, 2, senderID)
+	SetGNetInt(msg, 2, actual_sender)
 	SetGNetInt(msg, 3, receiverID)
+	SetGNetInt(msg, NETGAME_SLOT_RELIABLE, reliable)
 	
 	' Ensure remote players list is initialized
 	GNet_EnsureInitialized()
@@ -93,12 +287,14 @@ Function SendNetMsg(msgType, data$, senderID, receiverID = 0, reliable = 1)
 	If receiverID = 0 Then
 		' Broadcast to all remote player objects
 		For Local remote_player:TGNetObject = EachIn gnet_remote_players
+			If GetGNetInt(remote_player, NETGAME_SLOT_KIND) <> NETGAME_KIND_PLAYER Then Continue
 			SendGNetMessage(msg, remote_player)
 		Next
 	Else
-		' Send to specific player (simplified - would need player ID -> object mapping)
-		If gnet_remote_players.Count() > 0 Then
-			SendGNetMessage(msg, TGNetObject(gnet_remote_players.First()))
+		' Send to specific player by NetGame ID
+		Local target:TGNetObject = GNet_FindRemotePlayerById(receiverID)
+		If target <> Null Then
+			SendGNetMessage(msg, target)
 		EndIf
 	EndIf
 	
@@ -118,41 +314,7 @@ End Function
 ' This implementation synchronizes GNet and retrieves messages from the queue
 '-----------------------------------------------------------------------------------------------
 Function RecvNetMsg()
-	NetMsg_EnsureQueue()
-	
-	If gnet_host <> Null Then
-		' Synchronize GNet state
-		GNetSync(gnet_host)
-		
-		' Update remote player list
-		GNet_UpdateRemotePlayers()
-		
-		' Process any incoming messages
-		Local messages:TList = GNetMessages(gnet_host)
-		For Local msg_obj:TGNetObject = EachIn messages
-			' Extract message data from GNet object slots
-			Local msg_type = GetGNetInt(msg_obj, 0)
-			Local msg_data$ = GetGNetString(msg_obj, 1)
-			Local msg_from = GetGNetInt(msg_obj, 2)
-			Local msg_to = GetGNetInt(msg_obj, 3)
-			
-			' Create internal message and queue it
-			Local net_msg:T_NetMsg = New T_NetMsg
-			net_msg.msgType = msg_type
-			net_msg.msgData$ = msg_data$
-			net_msg.msgFrom = msg_from
-			net_msg.msgTo = msg_to
-			net_msg.reliable = 1
-			
-			netmsg_queue.AddLast(net_msg)
-			
-			' Clean up message object to prevent memory leak
-			Select GNetObjectState(msg_obj)
-				Case GNET_CREATED, GNET_MODIFIED, GNET_SYNCED
-					CloseGNetObject(msg_obj)
-			EndSelect
-		Next
-	EndIf
+	NetGame_PollNetwork()
 	
 	' Return first message from queue
 	If netmsg_queue.Count() > 0 Then
@@ -276,16 +438,20 @@ End Function
 Function HostNetGame(sessionName$)
 	netgame_session_name$ = sessionName$
 	netgame_is_host = True
+	netgame_next_host_id = NETGAME_HOST_ID + 1
+	DebugLog("HostNetGame: session=" + sessionName$ + " port=" + netgame_listen_port)
 	
 	' Create GNet host if not already created
 	If gnet_host = Null Then
 		gnet_host = CreateGNetHost()
 		If gnet_host = Null Then
+			DebugLog("HostNetGame: CreateGNetHost failed")
 			Return 0
 		EndIf
 		
 		' Start listening for connections
 		If Not GNetListen(gnet_host, netgame_listen_port) Then
+			DebugLog("HostNetGame: GNetListen failed")
 			CloseGNetHost(gnet_host)
 			gnet_host = Null
 			Return 0
@@ -293,6 +459,7 @@ Function HostNetGame(sessionName$)
 	EndIf
 	
 	netgame_active = True
+	DebugLog("HostNetGame: active")
 	Return 2
 End Function
 
@@ -312,16 +479,19 @@ End Function
 Function JoinNetGame(sessionName$, ipAddress$)
 	netgame_session_name$ = sessionName$
 	netgame_is_host = False
+	DebugLog("JoinNetGame: session=" + sessionName$ + " host=" + ipAddress$ + " port=" + netgame_listen_port)
 	
 	' Create GNet host if not already created
 	If gnet_host = Null Then
 		gnet_host = CreateGNetHost()
 		If gnet_host = Null Then
+			DebugLog("JoinNetGame: CreateGNetHost failed")
 			Return 0
 		EndIf
 		
 		' Connect to the remote host
 		If Not GNetConnect(gnet_host, ipAddress$, netgame_listen_port, 10000) Then
+			DebugLog("JoinNetGame: GNetConnect failed")
 			CloseGNetHost(gnet_host)
 			gnet_host = Null
 			Return 0
@@ -329,6 +499,7 @@ Function JoinNetGame(sessionName$, ipAddress$)
 	EndIf
 	
 	netgame_active = True
+	DebugLog("JoinNetGame: active")
 	Return 1
 End Function
 
@@ -352,12 +523,25 @@ Function CreateNetPlayer(sessionName$)
 	If gnet_player = Null Then
 		gnet_player = CreateGNetObject(gnet_host)
 		If gnet_player = Null Then
+			DebugLog("CreateNetPlayer: CreateGNetObject failed")
 			Return 0
 		EndIf
 		
 		' Store this player object for reference
-		netgame_player_id = netgame_player_id + 1
-		SetGNetInt(gnet_player, 0, netgame_player_id)
+		SetGNetInt(gnet_player, NETGAME_SLOT_KIND, NETGAME_KIND_PLAYER)
+		If netgame_is_host Then
+			netgame_player_id = NETGAME_HOST_ID
+			SetGNetInt(gnet_player, NETGAME_SLOT_ID, netgame_player_id)
+			DebugLog("CreateNetPlayer: host id=" + netgame_player_id)
+		Else
+			netgame_player_id = 0
+			SetGNetInt(gnet_player, NETGAME_SLOT_ID, 0)
+			If NetGame_WaitForAssignedId() Then
+				DebugLog("CreateNetPlayer: assigned id=" + netgame_player_id)
+			Else
+				DebugLog("CreateNetPlayer: assigned id not received")
+			EndIf
+		EndIf
 	EndIf
 	
 	Return netgame_player_id
@@ -370,6 +554,7 @@ End Function
 ' This implementation cleans up GNet resources
 '-----------------------------------------------------------------------------------------------
 Function StopNetGame()
+	DebugLog("StopNetGame")
 	' Close local player object
 	If gnet_player <> Null Then
 		Select GNetObjectState(gnet_player)
@@ -392,7 +577,8 @@ Function StopNetGame()
 	netgame_session_name$ = ""
 	netgame_is_host = False
 	netgame_active = False
-	netgame_player_id = 1
+	netgame_player_id = 0
+	netgame_next_host_id = NETGAME_HOST_ID + 1
 	NetMsg_ClearQueue()
 End Function
 
@@ -454,7 +640,10 @@ Function GNet_UpdateRemotePlayers()
 	For Local obj:TGNetObject = EachIn new_objects
 		' Only add remote objects (not our local player)
 		If GNetObjectRemote(obj) Then
-			gnet_remote_players.AddLast(obj)
+			If Not gnet_remote_players.Contains(obj) Then
+				gnet_remote_players.AddLast(obj)
+				DebugLog("Remote object created")
+			EndIf
 		EndIf
 	Next
 	
@@ -463,8 +652,15 @@ Function GNet_UpdateRemotePlayers()
 	For Local obj:TGNetObject = EachIn closed_objects
 		If gnet_remote_players.Contains(obj) Then
 			gnet_remote_players.Remove(obj)
+			DebugLog("Remote object closed")
 		EndIf
 	Next
+
+	If netgame_is_host Then
+		For Local remote_player:TGNetObject = EachIn gnet_remote_players
+			NetGame_AssignRemoteIdIfNeeded(remote_player)
+		Next
+	EndIf
 End Function
 
 '-----------------------------------------------------------------------------------------------

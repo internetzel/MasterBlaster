@@ -2498,7 +2498,7 @@ Function WheelOfFortune()
   	Wheel_Value=Rand(MaxPlayer*4)
   	If Net_Type = 2 Then 'Host?
   		Local dat$=LSet(Brake,3)+LSet(Wheel_Value,2)
-			'SendNetMsg(56,dat$,Net_MyNetID,0,True)			' Send Status
+			SendNetMsg(56,dat$,Net_MyNetID,0,True)			' Send Status
 		EndIf
 	EndIf
 	SetStatus(C___WHEEL)
