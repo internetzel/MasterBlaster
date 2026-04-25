@@ -178,6 +178,7 @@ Function Menu_Main()
 					Net_CompCount=1
 					Net_MyNetID=Net_Comp.NetID
 					Net_Type=1
+					SendNetMsg(100,"",Net_MyNetID,0,True)
 					PlayWav(WAV_MouseClick,0,0)
 				EndIf
 			EndIf
