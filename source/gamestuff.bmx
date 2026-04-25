@@ -549,6 +549,7 @@ Function NET_Listen()
 
 
 		Case 100									' New Computer joined
+			SendNetMsg(100,"",Net_MyNetID,ID,True)
 			Local name$
 			If (Net_Type=2) Then 					' If HOST -> Get a free name...
 				Local vX = 0

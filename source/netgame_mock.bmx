@@ -180,7 +180,6 @@ Function NetGame_PollNetwork()
 		Local msg_from = GetGNetInt(msg_obj, 2)
 		Local msg_to = GetGNetInt(msg_obj, 3)
 		Local msg_reliable = GetGNetInt(msg_obj, NETGAME_SLOT_RELIABLE)
-		Local assign_id = GetGNetInt(msg_obj, NETGAME_SLOT_ASSIGN_ID)
 		
 		Local net_msg:T_NetMsg = New T_NetMsg
 		net_msg.msgType = msg_type
@@ -189,13 +188,15 @@ Function NetGame_PollNetwork()
 		net_msg.msgTo = msg_to
 		net_msg.reliable = msg_reliable
 		
-		NetGame_TraceVerbose(net_msg, "RecvNetMsg", assign_id)
 		If msg_type = NETGAME_MSG_ASSIGN_ID Then
+			Local assign_id = GetGNetInt(msg_obj, NETGAME_SLOT_ASSIGN_ID)
+			NetGame_TraceVerbose(net_msg, "RecvNetMsg", assign_id)
 			Local target:TGNetObject = GNetMessageObject(msg_obj)
 			If target = gnet_player Then
 				NetGame_HandleAssignMessage(net_msg, assign_id)
 			EndIf
 		Else
+			NetGame_TraceVerbose(net_msg, "RecvNetMsg")
 			netmsg_queue.AddLast(net_msg)
 		EndIf
 		
