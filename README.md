@@ -1,2 +1,12 @@
 # MasterBlaster
-port of MasterBlaster 2006 to BlitzMax
+This is a port of MasterBlaster 2006 to BlitzMax.
+
+I could not get into contact with the original creators of this great game series (with its origins on the Commodore Amiga),
+so it is published here under the GPLv3 license in order to best honor their legacy.
+
+The porting has been done completely manually, fixing almost all of the bugs and incomplete feature which have always been plaguing the original BlitzPlus version.
+
+In order to get the network game really working, AI was of great help.
+
+Please test, report bugs, create pull requests,
+and don't forget to really have fun playing this jewel of a game with as much players simultaneously as possible.
