@@ -135,7 +135,7 @@ Function HandleInput()
 		EndIf
 	Next
 	
-	If Net_Type=1 Then										' JOINER ?
+	If Net_Type=1 And dat$<>"" Then							' JOINER ?
 		SendNetMsg(50,Dat$,Net_MyNetID,Net_HostID,False)	' Send Keycodes To HOST
 	EndIf
 
@@ -273,8 +273,14 @@ End Function
 '------------------------------------------------------------------------------------------Sleep
 Function Sleep(msec)
 	Local xx=MilliSecs()
+	Local lastPoll=xx
 	While MilliSecs()<xx+msec
-		If ((MilliSecs()-xx) Mod 50)=0 Then NET_Listen()
+		Local now=MilliSecs()
+		If now-lastPoll>=50 Then
+			lastPoll=now
+			NET_Listen()
+		EndIf
+		Delay(10)
 	Wend
 End Function
 
@@ -293,7 +299,7 @@ Function NET_Listen()
 
 
 	Local Counter=0
-	While (RecvNetMsg()) And (Counter<15)
+	While (RecvNetMsg()) And (Counter<100)
 		Counter=Counter+1
 		Local ID=NetMsgFrom()
 		Local Dat$=NetMsgData$()
@@ -301,66 +307,82 @@ Function NET_Listen()
 
 		Case 1										' Set Sender To HOST
 			Local TempComp:T_NetComp=Menu_FindComp(ID)
-			If TempComp<>Null
-				TempComp.isHost=True
-				Net_HostID=TempComp.NetID
+			If TempComp=Null Then
+				TempComp=New T_NetComp
+				TempComp.NetID=ID
+				Net_CompCollection.AddLast(TempComp)
+				Net_CompCount=Net_CompCount + 1
 			EndIf
-			While dat$<>""
+			TempComp.isHost=True
+			Net_HostID=TempComp.NetID
+			While Len(dat$)>=20
 				Local X=Int(Left(dat$,10))
 				TempComp:T_NetComp=Menu_FindComp(X)
-				If TempComp<>Null Then
-					TempComp.Name$=Trim$(Mid$(dat$,11,10))
+				If TempComp=Null Then
+					TempComp=New T_NetComp
+					TempComp.NetID=X
+					Net_CompCollection.AddLast(TempComp)
+					Net_CompCount=Net_CompCount + 1
 				EndIf
-				If x=Net_MyNetID Then Net_MyName$=Trim$(Mid$(dat$,11,10))
+				TempComp.Name$=Trim$(Mid$(dat$,11,10))
+				If x=Net_MyNetID Then Net_MyName$=TempComp.Name$
+				For Local NP:T_NetPlayer=EachIn Net_PlayerCollection
+					If NP.CompID=X And TempComp.Name$<>"" Then NP.CompName$=TempComp.Name$
+				Next
 				dat$=Mid$(dat$,21)
 			Wend
 			
 
 		Case 2										' Got Hoststatus
+			If Net_Type=1 And Net_HostID=0 Then Net_HostID=ID
 			Local HisStatus=Int(Left$(Dat$,2))
 			gSpecialRound=Int(Right$(Dat$,2))
-			If HisStatus<>GameStatus Then			' wrong condition ??
-
+			If HisStatus<>GameStatus Then
 				Select HisStatus					' change Status...
 				Case C___GAME
 					Local P:T_Player=T_Player(PlayerCollection.First())		' If Players are up
 					If P<>Null Then GameStatus=HisStatus
-					
 				Case C___SHOP
-					If ShopPlayer<>0 Then GameStatus=HisStatus
-
-				Case C___KILLS						' If Kills are up
-					If Kills[0,0]=1 Then GameStatus=HisStatus
-
+					GameStatus=HisStatus
+				Case C___KILLS
+					GameStatus=HisStatus
 				Default
 					GameStatus=HisStatus
-
 				End Select
 			EndIf
 			
 
 		Case 3										' Got a Joinerstatus
 			Local HisStatus=Int(Left$(Dat$,1))
-'			HisPlayer=Mid$(dat$,2,1)
-			If HisStatus<>GameStatus Then			' wrong condition ??
+			If HisStatus<>GameStatus Then
 				NET_SendStatus(ID)
-'			Else
-'				If (HisStatus=C___SHOP) And (HisPlayer<>ShopPlayer) Then
-'					NET_Broadcast("SHOPDATA")
-'				EndIf
 			EndIf
 			
 
 		Case 10										' Add Player
-			Local TempComp:T_NetComp=Menu_FindComp(Int(Left$(dat$,10)))	'NetMsgFrom() )
-			TempComp.Name$=Trim$(Mid$(dat$,11,10))
-			dat$=Mid$(dat$,21)
-			Local a$=Trim$(Mid$(dat$,43,30))
-			Local x=0
-			For Local y=0 To MaxPlayerImage
-				If Upper$(Im_Player[y].file$)=Upper$(a$) Then x=y
-			Next
-			Menu_AddPlayer(Left$(Dat$,40),TempComp.Name$,TempComp.NetID,Int(Mid$(Dat$,41,1)),x,Int(Mid$(Dat$,42,1)))
+			If Len(dat$)>=92 Then
+				Local compID = Int(Left$(dat$,10))
+				Local compName$ = Trim$(Mid$(dat$,11,10))
+				Local TempComp:T_NetComp=Menu_FindComp(compID)
+				If TempComp=Null Then
+					TempComp = New T_NetComp
+					TempComp.NetID = compID
+					TempComp.Name$ = compName$
+					Net_CompCollection.AddLast(TempComp)
+					Net_CompCount = Net_CompCount + 1
+				ElseIf TempComp.Name$="" And compName$<>"" Then
+					TempComp.Name$ = compName$
+				EndIf
+				Local resolvedCompName$ = TempComp.Name$
+				If resolvedCompName$="" Then resolvedCompName$ = compName$
+				dat$=Mid$(dat$,21)
+				Local a$=Trim$(Mid$(dat$,43,30))
+				Local x=0
+				For Local y=0 To MaxPlayerImage
+					If Upper$(Im_Player[y].file$)=Upper$(a$) Then x=y
+				Next
+				Menu_AddPlayer(Left$(Dat$,40),resolvedCompName$,TempComp.NetID,Int(Mid$(Dat$,41,1)),x,Int(Mid$(Dat$,42,1)))
+			EndIf
 
 
 		Case 11										' Kill Player
@@ -370,10 +392,77 @@ Function NET_Listen()
 			For Local Net_Player:T_NetPlayer=EachIn Net_PlayerCollection
 				If (Net_Player.Name$=dat$) Then
 					Net_PlayerCollection.Remove(Net_Player,False,False)
-					MaxPlayer=MaxPlayer-1
 					Exit
 				EndIf
 			Next
+			MaxPlayer=Net_PlayerCollection.Count()
+
+
+		Case 12										' Authoritative PLAYERLIST from HOST
+			If Net_Type=1 Then
+				Local OldPlayers:TObjectList = New TObjectList
+				For Local OldP:T_NetPlayer=EachIn Net_PlayerCollection
+					OldPlayers.AddLast(OldP)
+				Next
+				Net_PlayerCollection.Clear()
+				MaxPlayer=0
+				While Len(dat$)>=92
+					Local compID = Int(Left$(dat$,10))
+					Local compName$ = Trim$(Mid$(dat$,11,10))
+					Local pName$ = Trim$(Mid$(dat$,21,40))
+					Local pTeam = Int(Mid$(dat$,61,1))
+					Local pDevice = Int(Mid$(dat$,62,1))
+					Local pHeroFile$ = Trim$(Mid$(dat$,63,30))
+					Local TempComp:T_NetComp=Menu_FindComp(compID)
+					If TempComp<>Null Then
+						If TempComp.Name$="" And compName$<>"" Then TempComp.Name$=compName$
+						If TempComp.Name$<>"" Then compName$=TempComp.Name$
+					EndIf
+					Local x=0
+					For Local y=0 To MaxPlayerImage
+						If Upper$(Im_Player[y].file$)=Upper$(pHeroFile$) Then x=y
+					Next
+					Local NewP:T_NetPlayer = New T_NetPlayer
+					NewP.Name$=pName$
+					NewP.CompName$=compName$
+					NewP.CompID=compID
+					NewP.Hero=x
+					NewP.Team=pTeam
+					NewP.Device=pDevice
+					For Local OldP:T_NetPlayer=EachIn OldPlayers
+						If OldP.CompID=compID And OldP.Name$=pName$ Then
+							NewP.DevCodeLeft1=OldP.DevCodeLeft1
+							NewP.DevCodeLeft2=OldP.DevCodeLeft2
+							NewP.DevCodeLeft3=OldP.DevCodeLeft3
+							NewP.DevCodeLeft4=OldP.DevCodeLeft4
+							NewP.DevCodeRight1=OldP.DevCodeRight1
+							NewP.DevCodeRight2=OldP.DevCodeRight2
+							NewP.DevCodeRight3=OldP.DevCodeRight3
+							NewP.DevCodeRight4=OldP.DevCodeRight4
+							NewP.DevCodeUp1=OldP.DevCodeUp1
+							NewP.DevCodeUp2=OldP.DevCodeUp2
+							NewP.DevCodeUp3=OldP.DevCodeUp3
+							NewP.DevCodeUp4=OldP.DevCodeUp4
+							NewP.DevCodeDown1=OldP.DevCodeDown1
+							NewP.DevCodeDown2=OldP.DevCodeDown2
+							NewP.DevCodeDown3=OldP.DevCodeDown3
+							NewP.DevCodeDown4=OldP.DevCodeDown4
+							NewP.DevCodeBomb1=OldP.DevCodeBomb1
+							NewP.DevCodeBomb2=OldP.DevCodeBomb2
+							NewP.DevCodeBomb3=OldP.DevCodeBomb3
+							NewP.DevCodeBomb4=OldP.DevCodeBomb4
+							NewP.DevCodePause1=OldP.DevCodePause1
+							NewP.DevCodePause2=OldP.DevCodePause2
+							NewP.DevCodePause3=OldP.DevCodePause3
+							NewP.DevCodePause4=OldP.DevCodePause4
+							Exit
+						EndIf
+					Next
+					Net_PlayerCollection.AddLast(NewP)
+					dat$=Mid$(dat$,93)
+				Wend
+				MaxPlayer=Net_PlayerCollection.Count()
+			EndIf
 
 		Case 31								' Shopdata
 '			If (GameStatus=C___SHOP) Then	' only in shop
@@ -436,34 +525,31 @@ Function NET_Listen()
 
 		Case 50 									' Movement received
 			If (GameStatus=C___SHOP) Or (GameStatus=C___GAME) Then ' only in game/shop
-				While dat$<>""
+				While Len(dat$)>=5
 					Local who=Int(Mid$(dat$,1,2))
 					Local keys=Int(Mid$(dat$,3,3))
 					dat$=Mid$(dat$,6)
-					Local Ok=False
 					For Local P:T_Player=EachIn PlayerCollection	' find Player
 						If who=P.Nr Then
 							P.Keys=Keys
-							Ok=True
+							Exit
 						EndIf
 					Next
-					If Ok=False Then
-						RuntimeError "NETWORK ERROR"+Chr(13)+"Netplayer "+who+" not found !"
-					EndIf
 				Wend
 			EndIf
 
 
-		Case 51	
-								' Map received
-			For Local y=0 To Levely
-				For Local x=0 To LevelX
-					Map[x,y].Ground	=Int(Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)  ,3))
-					Map[x,y].Surface=Int(Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)+3,3))
-					Map[x,y].PUp	=Int(Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)+6,3))
+		Case 51										' Map received
+			If Len(Dat$)>=(Levely+1)*(LevelX+1)*9 Then
+				For Local y=0 To Levely
+					For Local x=0 To LevelX
+						Map[x,y].Ground	=Int(Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)  ,3))
+						Map[x,y].Surface=Int(Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)+3,3))
+						Map[x,y].PUp	=Int(Mid$(Dat$,1+(y*(Levelx+1)*9)+(x*9)+6,3))
+					Next
 				Next
-			Next
-			gGotMap=True
+				gGotMap=True
+			EndIf
 
 
 		Case 52										' Items received
@@ -474,10 +560,10 @@ Function NET_Listen()
 			ItemCounter=1
 			Check=ItemCounter
 			If (GameStatus=C___GAME) Then			' Only in game
-				While dat$<>""
+				While Len(dat$)>=9
 					While Item[ItemCounter]<>Null
 						ItemCounter=ItemCounter + 1
-						If ItemCounter>C_MaxItems Then ItemCounter=1
+						If ItemCounter>=C_MaxItems Then ItemCounter=1
 						If (ItemCounter=Check) Then	RuntimeError "NETWORK ERROR"+Chr(13)+"Item stack overflow !"
 					Wend
 					Item[ItemCounter]=New T_Item
@@ -487,46 +573,48 @@ Function NET_Listen()
 					Item[ItemCounter].Nr=ItemCounter
 					ItemCollection.AddLast(Item[ItemCounter])
 					ItemCounter=ItemCounter + 1
-					If ItemCounter>C_MaxItems Then ItemCounter=1
+					If ItemCounter>=C_MaxItems Then ItemCounter=1
 					dat=Mid$(dat$,10)
 				Wend
 			EndIf
 				
 
 		Case 53										' Player received
-			While dat$<>""
+			While Len(dat$)>=49
 				Local who=Int(Mid$(dat$,1,1))
 				Local Ok=False
 				For Local P:T_Player=EachIn PlayerCollection		' find Player
 					If who=P.Nr Then
-						P.Score=Int(Mid$(dat$,2,4))
-						P.x=Int(Mid$(dat$,6,3))
-						P.y=Int(Mid$(dat$,9,3))
-						P.Dies=Int(Mid$(dat$,12,3))
-						P.Disease=Int(Mid$(dat$,15,1))
-						P.DiseaseTimer=Int(Mid$(dat$,16,5))
-						P.StopTimer=Int(Mid$(dat$,21,3))
-						P.Coins=Int(Mid$(dat$,24,2))
-						P.Anim=Int(Mid$(dat$,26,3))
-						P.AnimTimer=Int(Mid$(dat$,29,3))
-						P.YinYang=Int(Mid$(dat$,32,1))
-						P.YinYangFrame=Int(Mid$(dat$,33,3))
-						P.YinYangAnimTimer=Int(Mid$(dat$,36,3))
-						P.Ghost=Int(Mid$(dat$,39,1))
-						P.GhostFrame=Int(Mid$(dat$,40,3))
-						P.wins=Int(Mid$(dat$,43,2))
+						P.Score=Int(Mid$(dat$,2,6))
+						P.x=Int(Mid$(dat$,8,3))
+						P.y=Int(Mid$(dat$,11,3))
+						P.Dies=Int(Mid$(dat$,14,3))
+						P.Disease=Int(Mid$(dat$,17,1))
+						P.DiseaseTimer=Int(Mid$(dat$,18,5))
+						P.StopTimer=Int(Mid$(dat$,23,3))
+						P.Coins=Int(Mid$(dat$,26,2))
+						P.Anim=Int(Mid$(dat$,28,3))
+						P.AnimTimer=Int(Mid$(dat$,31,3))
+						P.YinYang=Int(Mid$(dat$,34,2))
+						P.YinYangFrame=Int(Mid$(dat$,36,3))
+						P.YinYangAnimTimer=Int(Mid$(dat$,39,3))
+						P.Ghost=Int(Mid$(dat$,42,3))
+						P.GhostFrame=Int(Mid$(dat$,45,3))
+						P.wins=Int(Mid$(dat$,48,2))
 						Exit
 					EndIf
 				Next
-				dat$=Mid$(dat$,45)
+				dat$=Mid$(dat$,50)
 			Wend
 			gGotPlayer=True
 				
 	
 		Case 54										' Time received
-			Darkness =Int(Mid$(Dat$,1,1))
-			Paused	 =Int(Mid$(Dat$,2,1))
-			Roundtime=Int(Mid$(Dat$,3,5))
+			If Len(Dat$)>=8 Then
+				Darkness =Int(Mid$(Dat$,1,1))
+				Paused	 =Int(Mid$(Dat$,2,1))
+				Roundtime=Int(Mid$(Dat$,3,6))
+			EndIf
 			
 		Case 55										' Wave received
 			Local x =	Int(Dat$)
@@ -537,21 +625,39 @@ Function NET_Listen()
 			Brake		 			=Int(Mid$(Dat$,1,3))
 			Wheel_Value	 	=Int(Mid$(Dat$,4,2))
 					
+		Case 96										' READY from JOINER
+			If Net_Type=2 Then						' Only HOST processes READY
+				Local C:T_NetComp = Menu_FindComp(ID)
+				If C<>Null Then
+					If C.Ready=False Then
+						C.Ready=True
+						Net_ReadyCounter = Net_ReadyCounter + 1
+					EndIf
+				EndIf
+			EndIf
+
+		Case 97										' GO from SERVER
+			If Net_Type=1 Then						' Only JOINER processes GO
+				Net_GotGO = True
+			EndIf
+
 		Case 98										' Chat-message
 			Local TempComp:T_NetComp=Menu_FindComp(ID)
 			If TempComp<>Null
-				Menu_InfoText(TempComP.Name$+": "+Dat$ )
+				Menu_InfoText(TempComp.Name$+": "+Dat$ )
 			EndIf
 
-
-'		Case 99										' ESC/End
-'			Action$=Dat$
-
+		Case 99										' ESC/End
+			Action$=Dat$
+			If Action$="ESC" Then
+				If GameStatus > C___NET Then
+					GameStatus=C___NET
+				EndIf
+			EndIf
 
 		Case 100									' New Computer joined
-			Local name$
+			Local name$ = Dat$
 			If (Net_Type=2) Then 					' If HOST -> Get a free name...
-				SendNetMsg(100,"",Net_MyNetID,ID,True)
 				Local vX = 0
 				Local vOk
 				Repeat
@@ -559,9 +665,10 @@ Function NET_Listen()
 					vOk = True
 					name$="Comp "+vX
 					For Local TestComp:T_NetComp = EachIn Net_CompCollection
-						If TestComP.Name$=name$ Then vOk = False
+						If TestComp.Name$=name$ Then vOk = False
 					Next
 				Until (vOk)
+				SendNetMsg(100,name$,Net_MyNetID,ID,True)
 					
 				For Net_Player=EachIn Net_PlayerCollection		' Send all Player To New computer
 					dat$=LSet(Net_Player.CompID,10)
@@ -573,47 +680,88 @@ Function NET_Listen()
 					SendNetMsg(10,Dat$,Net_MyNetID,ID,True)
 				Next
 
+				' Send host data and game data to newcomer right away
+				NET_Broadcast("HOSTDATA")
+				NET_Broadcast("GAMEDATA")
 			EndIf
 			
-			Local TempComp:T_NetComp=Net_Comp
-			Net_Comp = New T_NetComp
-			Net_ComP.NetID=NetMsgFrom()
-			Net_ComP.Name$=name$
-			Net_ComP.IsHost=False
-			Net_CompCollection.AddLast(Net_Comp)
-			Net_CompCount=Net_CompCount + 1
-			If name$<>"" Then Menu_InfoText( Net_ComP.name$+" has joined the game." )
-			Net_Comp=TempComp
+			Local FoundComp:T_NetComp = Menu_FindComp(ID)
+			If FoundComp = Null Then
+				FoundComp = New T_NetComp
+				FoundComp.NetID = ID
+				FoundComp.IsHost = (ID = 1) Or (ID = Net_HostID) Or (Net_Type = 1 And name$ <> "")
+				Net_CompCollection.AddLast(FoundComp)
+				Net_CompCount = Net_CompCount + 1
+			ElseIf (ID = 1) Or (ID = Net_HostID) Or (Net_Type = 1 And name$ <> "") Then
+				FoundComp.IsHost = True
+			EndIf
+			If Net_Type = 1 And FoundComp.IsHost Then
+				Net_HostID = ID
+				If FoundComp.Name$ = "" Then FoundComp.Name$ = "Comp 1"
+			EndIf
+			If name$ <> "" Then
+				If Net_Type = 1 And ID = Net_HostID Then
+					' Host gave us our name!
+					Net_MyName$ = name$
+					Local MyComp:T_NetComp = Menu_FindComp(Net_MyNetID)
+					If MyComp <> Null Then MyComp.Name$ = name$
+					For Local NP:T_NetPlayer = EachIn Net_PlayerCollection
+						If NP.CompID = Net_MyNetID Then NP.CompName$ = name$
+					Next
+				Else
+					FoundComp.Name$ = name$
+					For Local NP:T_NetPlayer = EachIn Net_PlayerCollection
+						If NP.CompID = FoundComp.NetID Then NP.CompName$ = name$
+					Next
+					Menu_InfoText(FoundComp.Name$ + " has joined the game.")
+				EndIf
+			EndIf
 
 		Case 101									' Computer Left the game
 			Local TempComp:T_NetComp=Menu_FindComp( NetMsgFrom() )
 			If TempComp<>Null
 				For Net_Player=EachIn Net_PlayerCollection
-					If Net_Player.CompID=TempComP.NetID Then
+					If Net_Player.CompID=TempComp.NetID Then
 						Net_PlayerCollection.Remove(Net_Player,False,False)
-						MaxPlayer=MaxPLayer-1
 					EndIf
 				Next
-				Menu_InfoText( TempComP.name$+" has left the game. " )
+				If GameStatus <= C___NET Then
+					MaxPlayer=Net_PlayerCollection.Count()
+				EndIf
+				For Local P:T_Player=EachIn PlayerCollection
+					If P.NetID=TempComp.NetID Then
+						If P.Dies=0 Or P.Dies>=2 Then
+							If Alive>0 Then Alive=Alive - 1
+						EndIf
+						P.Dies=1
+						P.Anim=0
+						P.Drawn=False
+					EndIf
+				Next
+				Menu_InfoText( TempComp.name$+" has left the game." )
 				Net_CompCollection.Remove(TempComp,False,False)
-				Net_CompCount=Net_CompCount - 1
+				Net_CompCount=Net_CompCollection.Count()
 			Else
-				Menu_InfoText("!!! UNKNOWN COMPUTER LEFT THE GAME !!!")
+				Menu_InfoText("A computer left the game.")
 			EndIf
 
 		Case 102
-			GameStatus=C___Main
-			Return
-			RuntimeError "NETWORK ERROR"+Chr$(13)+"Host is lost !"
-			Local TempComp:T_NetComp=Menu_FindComp(Net_MyNetID)
-			Net_Type=2
-			TempComP.IsHost=True
-			Menu_InfoText( "Host aborts the game..." )
+			Menu_InfoText("Host disconnected.")
+			Action$="ESC"
 			Mouse_Click$="ESCAPE"
+			If GameStatus > C___NET Then
+				GameStatus=C___NET
+			Else
+				GameStatus=C___MAIN
+			EndIf
+			Return
 
 		Case 200
-			RuntimeError "NETWORK ERROR"+Chr$(13)+"The session has been lost!"
-			End
+			Menu_InfoText("Session lost.")
+			Action$="ESC"
+			Mouse_Click$="ESCAPE"
+			GameStatus=C___MAIN
+			Return
 
 		End Select
 	Wend
@@ -671,7 +819,7 @@ Case "PLAYERS"
 	Local dat$=""
 	For Local P:T_Player=EachIn PlayerCollection				' Send Player
 		dat$=dat$+LSet(P.Nr,1)
-		dat$=Dat$+LSet(P.Score,4)
+		dat$=Dat$+LSet(P.Score,6)
 		dat$=Dat$+LSet(P.x,3)
 		dat$=dat$+LSet(P.y,3)
 		dat$=dat$+LSet(P.Dies,3)
@@ -681,10 +829,10 @@ Case "PLAYERS"
 		dat$=dat$+LSet(P.Coins,2)
 		dat$=dat$+LSet(P.Anim,3)
 		dat$=dat$+LSet(P.AnimTimer,3)
-		dat$=dat$+LSet(P.YinYang,1)
+		dat$=dat$+LSet(P.YinYang,2)
 		dat$=dat$+LSet(P.YinYangFrame,3)
 		dat$=dat$+LSet(P.YinYangAnimTimer,3)
-		dat$=dat$+LSet(P.Ghost,1)
+		dat$=dat$+LSet(P.Ghost,3)
 		dat$=dat$+LSet(P.GhostFrame,3)
 		dat$=dat$+LSet(P.Wins,2)
 	Next
@@ -751,20 +899,33 @@ Case "KILLS"
 	SendNetMsg(44,dat$,Net_MyNetID,0,False)		' Broadcast
 
 
-'Case "READY"
-'	SendNetMsg(96,"+",Net_MyNetID,Net_HostID,True)' READY from JOINER
+Case "READY"
+	SendNetMsg(96,"READY",Net_MyNetID,Net_HostID,True)' READY from JOINER
 
 
-'Case "GO"
-'	SendNetMsg(97,"GO",Net_MyNetID,0,True)		' GO from SERVER
+Case "GO"
+	SendNetMsg(97,"GO",Net_MyNetID,0,True) 		' GO from SERVER
 
 
 Case "CHAT"										' Chat-Messages
 	SendNetMsg(98,Net_chat$,Net_MyNetID,0,True)
 
 
-'Case "ESC"
-'	SendNetMsg(99,"ESC",Net_MyNetID,0,True)		' ESC
+Case "ESC"
+	SendNetMsg(99,"ESC",Net_MyNetID,0,True)		' ESC
+
+
+Case "PLAYERLIST"
+	Local dat$=""
+	For Net_Player=EachIn Net_PlayerCollection
+		dat$=dat$+LSet(Net_Player.CompID,10)
+		dat$=dat$+LSet(Net_Player.CompName$,10)
+		dat$=dat$+LSet(Net_Player.Name$,40)
+		dat$=dat$+LSet(Net_Player.Team,1)
+		dat$=dat$+LSet(Net_Player.Device,1)
+		dat$=dat$+LSet(Im_Player[Net_Player.Hero].File$,30)
+	Next
+	SendNetMsg(12,dat$,Net_MyNetID,0,True)		' Broadcast PLAYERLIST
 
 
 'Case "END"
@@ -1264,6 +1425,16 @@ End Function
 '------------------------------------------------------------------------------------- InitRound
 Function InitRound()
 
+	' Reset handshake state early
+	If Net_Type=2 Then
+		For Local TempComp:T_NetComp = EachIn Net_CompCollection
+			TempComp.Ready = False
+		Next
+		Net_ReadyCounter = 0
+	ElseIf Net_Type=1 Then
+		Net_GotGO = False
+	EndIf
+
 	Sleep(300)
 	If Net_Type<>1 Then 							' HOST ?
 
@@ -1560,6 +1731,36 @@ Function InitRound()
 
 	
 
+	' READY/GO handshake: clients send READY and wait for GO; host waits for READY from all joiners
+	If Net_Type<>0 Then
+		If Net_Type=2 Then ' HOST: wait for READY from joiners
+			' Broadcast initial round data
+			NET_Broadcast("MAP")
+			NET_Broadcast("PLAYERS")
+
+			Local waitStart = MilliSecs()
+			While (MilliSecs() - waitStart < 8000)
+				' Dynamically count unready non-host comps so disconnects don't stall us
+				Local ExpectedReady = 0
+				For Local TempComp:T_NetComp = EachIn Net_CompCollection
+					If TempComp.IsHost=False And TempComp.Ready=False Then ExpectedReady = ExpectedReady + 1
+				Next
+				If ExpectedReady <= 0 Then Exit
+				NET_Listen()
+				Delay(10)
+			Wend
+			NET_Broadcast("GO")
+
+		ElseIf Net_Type=1 Then ' JOINER/CLIENT: send READY and wait for GO
+			NET_Broadcast("READY")
+			Local waitStart = MilliSecs()
+			While (Not Net_GotGO) And (MilliSecs() - waitStart < 8000) And (GameStatus > C___NET)
+				NET_Listen()
+				Delay(10)
+			Wend
+		EndIf
+	EndIf
+
 End Function
 
 
@@ -1569,7 +1770,7 @@ Function BuildItem(mx,my,Anim,Owner)								' Returns Itemnumber
 '	While Item[ItemCounter].Anim<>0
 	While Item[ItemCounter]<>Null
 		ItemCounter=ItemCounter + 1
-		If ItemCounter>C_MaxItems Then ItemCounter=1
+		If ItemCounter>=C_MaxItems Then ItemCounter=1
 		If (ItemCounter=start) Then	RuntimeError "GAMEENGINE : Item stack overflow !"
 	Wend
 	Local slot=ItemCounter
@@ -1594,7 +1795,7 @@ Function BuildItem(mx,my,Anim,Owner)								' Returns Itemnumber
 	Map[mx,my].Item=slot
 	
 	ItemCounter=slot + 1
-	If ItemCounter>C_MaxItems Then ItemCounter=1
+	If ItemCounter>=C_MaxItems Then ItemCounter=1
 
 	Return slot
 End Function

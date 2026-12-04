@@ -148,8 +148,9 @@ Global Net_Counter
 Global Net_Counter2
 
 Global Net_ReadyCounter
+Global Net_GotGO
 Global Net_Timer
-Global IPAddress$
+Global IPAddress$ = "127.0.0.1"
 Global IOTimer
 
 Global HSName$[10]
@@ -378,26 +379,11 @@ Local Cmd$
 For Cmd$=EachIn AppArgs
 	If Instr(Cmd$,"/fast",1)<>0 Then Debug_Fast=True
 	If Instr(Cmd$,"/terminal",1)<>0 Then Test_Terminal=True
+	If Left$(Lower$(Cmd$),4)="/ip=" Then IPAddress$=Mid$(Cmd$,5)
+	If Left$(Lower$(Cmd$),6)="/port=" Then netgame_listen_port=Int(Mid$(Cmd$,7))
 Next
 
-'z=CountGfxModes()
-'x=0
-'For a=1 To z
-'	If (GfxModeWidth(a)=800) And (GfxModeHeight(a)=600) And (GfxModeDepth(a)=32) Then
-'		x=32
-'		Exit
-'	EndIf
-'	If (GfxModeWidth(a)=800) And (GfxModeHeight(a)=600) And (GfxModeDepth(a)=24) Then
-'		x=24
-'		Exit
-'	EndIf
-'Next
-'If x=0 Then RuntimeError "You need a graphics card which supports 800x600-24/32 bit resolution !"
-
-
-IPAddress$="85.178.236.190"
-
-Graphics 800,600,32',x',C_ScreenDepth
+Graphics 800,600,0',x',C_ScreenDepth
 SetClsColor 0,0,0
 SetBlend ALPHABLEND
 Cls
@@ -556,6 +542,16 @@ Game_Mode=0
 
 Repeat									' MAINLOOP <<<<<<<<<<<<<<<
 	Mouse_Click$=""
+	Net_HostID=0
+	Net_ReadyCounter=0
+	Net_GotGO=False
+	Net_Chat$=""
+	Action$=""
+	ShopPlayer=0
+	Shop_LastSentKeys=-1
+	Shop_LastSentPlayer=0
+	gGotMap=False
+	gGotPlayer=False
 
 	Net_CompCollection.Clear()
 	Net_PlayerCollection.Clear()
@@ -658,8 +654,9 @@ Function PlayAsJoiner()
 	SetStatus(C___NET)
 
 
+	Local OldStatus=0
+
 	Repeat								' GAMELOOP <<<<<<<<
-		Local OldStatus
 
 		WaitTimer(Timer)
 		
@@ -694,9 +691,13 @@ Function PlayAsJoiner()
 			If OldStatus<>GameStatus Then
 				LoadPlayerImages()
 				OldStatus=GameStatus
-				InitRound()
 				gGotMap=False
 				gGotPlayer=False
+				ItemCollection.Clear()
+				For Local i=0 Until C_MaxItems
+					Item[i]=Null
+				Next
+				InitRound()
 				SetImageFont Font_24
 				SetRenderImage(Null)
 				Repeat

@@ -13,6 +13,8 @@ Global B_PlayerDevice
 Global B_PlayerName$
 Global Cursor_Counter				' Cursor blink...
 Global Cursor_mode					' 0-chat, 1-playername
+Global Shop_LastSentKeys = -1
+Global Shop_LastSentPlayer = 0
 
 
 Type T_InfoText
@@ -137,16 +139,23 @@ Function Menu_Main()
 				PlayWav(WAV_MouseError,0,0)
 				Mouse_Click$=""
 			Else
-				Net_MyName$="Comp 1"
-				Net_Comp = New T_NetComp
-				Net_Comp.Name$=Net_MyName$
-				Net_Comp.NetId=CreateNetPlayer("MB"+VERSYEAR)
-				Net_Comp.IsHost=True
-				Net_CompCollection.AddLast(Net_Comp)
-				Net_CompCount=1
-				Net_MyNetID=Net_Comp.NetId
-				Net_Type=2
-				PlayWav(WAV_MouseClick,0,0)
+				Local newPlayerID = CreateNetPlayer("MB"+VERSYEAR)
+				If newPlayerID <= 0 Then
+					StopNetGame()
+					PlayWav(WAV_MouseError,0,0)
+					Mouse_Click$=""
+				Else
+					Net_MyName$="Comp 1"
+					Net_Comp = New T_NetComp
+					Net_Comp.Name$=Net_MyName$
+					Net_Comp.NetId=newPlayerID
+					Net_Comp.IsHost=True
+					Net_CompCollection.AddLast(Net_Comp)
+					Net_CompCount=1
+					Net_MyNetID=newPlayerID
+					Net_Type=2
+					PlayWav(WAV_MouseClick,0,0)
+				EndIf
 			EndIf
 		EndIf
 
@@ -169,17 +178,24 @@ Function Menu_Main()
 					PlayWav(WAV_MouseError,0,0)
 					Mouse_Click$=""
 				Else
-					Net_MyName$="Comp 2"
-					Net_Comp = New T_NetComp
-					Net_Comp.Name$=Net_MyName$
-					Net_Comp.NetID=CreateNetPlayer("MB"+VERSYEAR)
-					Net_Comp.IsHost=False
-					Net_CompCollection.AddLast(Net_Comp)
-					Net_CompCount=1
-					Net_MyNetID=Net_Comp.NetID
-					Net_Type=1
-					SendNetMsg(100,"",Net_MyNetID,0,True)
-					PlayWav(WAV_MouseClick,0,0)
+					Local newPlayerID = CreateNetPlayer("MB"+VERSYEAR)
+					If newPlayerID <= 0 Then
+						StopNetGame
+						PlayWav(WAV_MouseError,0,0)
+						Mouse_Click$=""
+					Else
+						Net_MyName$="Comp 2"
+						Net_Comp = New T_NetComp
+						Net_Comp.Name$=Net_MyName$
+						Net_Comp.NetID=newPlayerID
+						Net_Comp.IsHost=False
+						Net_CompCollection.AddLast(Net_Comp)
+						Net_CompCount=1
+						Net_MyNetID=newPlayerID
+						Net_Type=1
+						SendNetMsg(100,"",Net_MyNetID,0,True)
+						PlayWav(WAV_MouseClick,0,0)
+					EndIf
 				EndIf
 			EndIf
 
@@ -562,7 +578,7 @@ Function Menu_ReadKeyboard()
 				If Len(name$)>0 Then name$=Left$(Name$,Len(Name$)-1)
 			EndIf
 			If ((key>=32) And (key<127)) Then
-				If TextWidth(Name$+Chr$(key))<160 Then Name$=Name$+Chr$(key)
+				If Len(Name$)<30 And TextWidth(Name$+Chr$(key))<350 Then Name$=Name$+Chr$(key)
 			EndIf
 			IPAddress$=Name$
 		EndIf
@@ -1726,8 +1742,15 @@ Function Shop_Shop()
 
 	Player.X=400
 	Player.Y=200
+	Player.xx=0
+	Player.yy=0
+	Player.Keys=0
 	Mouse_Click$=""
 	gSubtract=0
+	If Net_Type=2 Then
+		NET_Broadcast("SHOPDATA")
+		NET_Broadcast("PLAYERS")
+	EndIf
 	
 	Im_Image=LoadImage("gfx/Shop2.png")
 	SetImageFont Font_24
@@ -1820,7 +1843,8 @@ Function Shop_Shop()
 		SCREENSHOT()
 
 
-		Flip True'Net_Type<>1
+		Flip False
+		WaitTimer(Timer)
 
 		If gSubtract>1 Then
 			PlayWav(Wav_PUp_Coin,0,0)
@@ -1841,8 +1865,18 @@ Function Shop_Shop()
 '		EndIf
 		
 		If Player.Coins=0 Then Mouse_Click$="START"
+
+		If Net_Type=2 And Player.NetID<>Net_MyNetID And Menu_FindComp(Player.NetID)=Null Then
+			Mouse_Click$="START"
+			gSubtract=0
+		EndIf
 		
 	Wend
+
+	Player.Keys=0
+	If Net_Type=2 Then
+		NET_Broadcast("PLAYERS")
+	EndIf
 
 	PlayWav(WAV_MouseClick,0,0)
 	
@@ -1858,12 +1892,13 @@ End Function
 '------------------------------------------------------------------------------------------ Shop
 Function Shop_Joiner()
 
-	SetStatus(C___SHOP)
 	If Wheel_On=False
   	Playsong("music/other/spring_jump.ogg")
 	EndIf
 	
 	Mouse_Click$=""
+	Shop_LastSentKeys = -1
+	Shop_LastSentPlayer = 0
 
 	Im_Image=LoadImage("gfx/Shop2.png")
 	SetImageFont Font_24
@@ -1875,14 +1910,19 @@ Function Shop_Joiner()
 
 	While (GameStatus=C___SHOP)
 
+		Cls
 		DrawBlock Im_Image,0,0
 
 		Menu_DrawFrames()
 
-		Player=Null
-		For Player=EachIn PlayerCollection
-			If Player.Nr=ShopPlayer Then Exit
+		Local shopP:T_Player=Null
+		For Local P:T_Player=EachIn PlayerCollection
+			If P.Nr=ShopPlayer Then
+				shopP=P
+				Exit
+			EndIf
 		Next
+		Player=shopP
 
 		If Player<>Null Then
 
@@ -1906,8 +1946,8 @@ Function Shop_Joiner()
 			Local fy#=0								' Draw Coins !
 			Local fH#=0
 			While Player.Coins>fY
-				Local fH#=fH+1
-				Local fy#=(fH / 2)*(fH+1)
+				fH#=fH+1
+				fy#=(fH / 2)*(fH+1)
 			Wend
 			Local Z=fH'3
 	
@@ -1948,6 +1988,8 @@ Function Shop_Joiner()
 	Im_Image = Null
 	Font = Null
 
+	Shop_LastSentKeys = -1
+	Shop_LastSentPlayer = 0
 	ShopPlayer=0
 
 End Function
@@ -2144,21 +2186,27 @@ End Function
 Function Shop_HandleIO()
 
 	NET_Listen()
-	
-	Net_Counter=Net_Counter + 1
-	If Net_Counter<3 Then Return		'3
-	Net_Counter=0
+	If GameStatus<>C___SHOP Then Return
 
-    If Player<>Null Then
+	If Player<>Null Then
 		If Player.NetID=Net_MyNetID Then 			' Local PLAYER ?
-			Player.Keys=GetDevice("SHOP")			' get Input
+			Local newKeys=GetDevice("SHOP")		' get Input
+			Player.Keys=newKeys
 			If Net_Type=1 Then 						' JOINER
-				Local dat$=LSet$(Player.Nr,2)				' build NetString
-				dat$=dat$+LSet$(Player.Keys,3)
-				SendNetMsg(50,Dat$,Net_MyNetID,Net_HostID,False) ' Send Keycodes To HOST
+				If Shop_LastSentPlayer<>Player.Nr Or newKeys<>Shop_LastSentKeys Then
+					Local dat$=LSet$(Player.Nr,2)				' build NetString
+					dat$=dat$+LSet$(Player.Keys,3)
+					SendNetMsg(50,Dat$,Net_MyNetID,Net_HostID,False) ' Send Keycodes To HOST
+					Shop_LastSentPlayer=Player.Nr
+					Shop_LastSentKeys=newKeys
+				EndIf
 			EndIf
 		EndIf
 	EndIf
+
+	Net_Counter=Net_Counter + 1
+	If Net_Counter<3 Then Return		'3
+	Net_Counter=0
 
 	If Net_Type=2 Then							' HOST ?
 		NET_Broadcast("SHOPDATA")

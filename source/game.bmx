@@ -236,6 +236,7 @@ If Shop_On Then
 		gTraded=False
 		For Player=EachIn PlayerCollection				' SHOP !
 			If Player.Coins>0 Then 
+				ShopPlayer=Player.Nr
 				If GameStatus<>C___SHOP Then SetStatus(C___SHOP)
 				Shop_Shop()
 			EndIf
@@ -281,7 +282,8 @@ FlushKeys
 If Net_Type<>1 Then 					' GAMELOOP
 	GAMELOOP_HOST()
 	If Net_Type=2 Then
-		'NET_Broadcast("KILLS")
+		NET_Broadcast("PLAYERS")
+		NET_Broadcast("KILLS")
 		Sleep(250)
 	EndIf
 EndIf
@@ -2500,8 +2502,8 @@ Function WheelOfFortune()
   		Local dat$=LSet(Brake,3)+LSet(Wheel_Value,2)
 			SendNetMsg(56,dat$,Net_MyNetID,0,True)			' Send Status
 		EndIf
+		SetStatus(C___WHEEL)
 	EndIf
-	SetStatus(C___WHEEL)
 	
 	SetRenderImage(Null)
 	SetColor 0,0,0
@@ -2525,7 +2527,14 @@ Function WheelOfFortune()
 	
 	SetColor 255,255,255
 
-	
+	If Net_Type = 1 Then
+		Local waitStart = MilliSecs()
+		While Brake = 0 And (MilliSecs() - waitStart < 3000) And (GameStatus > C___NET)
+			NET_Listen()
+			Delay(10)
+		Wend
+	EndIf
+
 	Local Part=360/MaxPlayer
 
 	Local Speed#=500
@@ -2594,10 +2603,12 @@ Function WheelOfFortune()
 			ready = 1
 		EndIf	
 		
-	Until (ready>100)
+	Until (ready>100) Or (Net_Type=1 And GameStatus<=C___NET)
 
 	Cls
 	Flip 0
+	Brake=0
+	If Net_Type=2 Then NET_Broadcast("PLAYERS")
 	
   starfield_destroy()
   PixelSwarmSetState(0,"destroyall")

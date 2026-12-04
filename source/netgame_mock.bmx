@@ -91,10 +91,6 @@ End Function
 Function NetGame_DropRemote(remote_obj:TGNetObject, reason$)
 	If remote_obj = Null Then Return
 	DebugLog("AssignId: drop remote - " + reason$)
-	Select GNetObjectState(remote_obj)
-		Case GNET_CREATED, GNET_MODIFIED, GNET_SYNCED
-			CloseGNetObject(remote_obj)
-	EndSelect
 	If gnet_remote_players <> Null And gnet_remote_players.Contains(remote_obj) Then
 		gnet_remote_players.Remove(remote_obj)
 	EndIf
@@ -212,7 +208,10 @@ Function NetGame_WaitForAssignedId(timeout_ms = NETGAME_ASSIGN_TIMEOUT_MS)
 	Local start_ms = MilliSecs()
 	While MilliSecs() - start_ms < timeout_ms
 		NetGame_PollNetwork()
-		If netgame_player_id > 0 Then Return True
+		If netgame_player_id > 0 Then
+			NetGame_PollNetwork() ' sync assigned id back to host immediately
+			Return True
+		EndIf
 		Delay(5)
 	Wend
 	DebugLog("AssignId: timeout waiting for id")
@@ -286,8 +285,10 @@ Function SendNetMsg(msgType, data$, senderID, receiverID = 0, reliable = 1)
 	
 	' Send to target object (broadcast if receiverID = 0)
 	If receiverID = 0 Then
-		' Broadcast to all remote player objects
+		' Broadcast to all active remote player objects
 		For Local remote_player:TGNetObject = EachIn gnet_remote_players
+			Local state = GNetObjectState(remote_player)
+			If state = GNET_CLOSED Or state = GNET_ZOMBIE Then Continue
 			If GetGNetInt(remote_player, NETGAME_SLOT_KIND) <> NETGAME_KIND_PLAYER Then Continue
 			SendGNetMessage(msg, remote_player)
 		Next
@@ -295,7 +296,10 @@ Function SendNetMsg(msgType, data$, senderID, receiverID = 0, reliable = 1)
 		' Send to specific player by NetGame ID
 		Local target:TGNetObject = GNet_FindRemotePlayerById(receiverID)
 		If target <> Null Then
-			SendGNetMessage(msg, target)
+			Local state = GNetObjectState(target)
+			If state <> GNET_CLOSED And state <> GNET_ZOMBIE Then
+				SendGNetMessage(msg, target)
+			EndIf
 		EndIf
 	EndIf
 	
@@ -304,6 +308,9 @@ Function SendNetMsg(msgType, data$, senderID, receiverID = 0, reliable = 1)
 		Case GNET_CREATED, GNET_MODIFIED, GNET_SYNCED
 			CloseGNetObject(msg)
 	EndSelect
+
+	' Flush queued message to network immediately
+	NetGame_PollNetwork()
 End Function
 
 
@@ -315,10 +322,12 @@ End Function
 ' This implementation synchronizes GNet and retrieves messages from the queue
 '-----------------------------------------------------------------------------------------------
 Function RecvNetMsg()
-	NetGame_PollNetwork()
+	If netmsg_queue = Null Or netmsg_queue.Count() = 0 Then
+		NetGame_PollNetwork()
+	EndIf
 	
 	' Return first message from queue
-	If netmsg_queue.Count() > 0 Then
+	If netmsg_queue <> Null And netmsg_queue.Count() > 0 Then
 		netmsg_current = T_NetMsg(netmsg_queue.First())
 		netmsg_queue.RemoveFirst()
 		Return 1
@@ -437,6 +446,10 @@ End Function
 ' This implementation creates a GNet host and starts listening for connections
 '-----------------------------------------------------------------------------------------------
 Function HostNetGame(sessionName$)
+	If gnet_host <> Null Then
+		StopNetGame()
+	EndIf
+
 	netgame_session_name$ = sessionName$
 	netgame_is_host = True
 	netgame_next_host_id = NETGAME_HOST_ID + 1
@@ -478,9 +491,26 @@ End Function
 ' Note: Connection happens immediately; use RetryCount to handle timeouts
 '-----------------------------------------------------------------------------------------------
 Function JoinNetGame(sessionName$, ipAddress$)
+	If gnet_host <> Null Then
+		StopNetGame()
+	EndIf
+
+	Local targetHost$ = Trim$(ipAddress$)
+	Local targetPort = netgame_listen_port
+	Local colonPos = Instr(targetHost$, ":")
+	If colonPos > 0 Then
+		Local portVal = Int(Mid$(targetHost$, colonPos + 1))
+		targetHost$ = Trim$(Left$(targetHost$, colonPos - 1))
+		If portVal > 0 Then targetPort = portVal
+	EndIf
+	If targetHost$ = "" Then
+		DebugLog("JoinNetGame: empty host")
+		Return 0
+	EndIf
+
 	netgame_session_name$ = sessionName$
 	netgame_is_host = False
-	DebugLog("JoinNetGame: session=" + sessionName$ + " host=" + ipAddress$ + " port=" + netgame_listen_port)
+	DebugLog("JoinNetGame: session=" + sessionName$ + " host=" + targetHost$ + " port=" + targetPort)
 	
 	' Create GNet host if not already created
 	If gnet_host = Null Then
@@ -491,7 +521,7 @@ Function JoinNetGame(sessionName$, ipAddress$)
 		EndIf
 		
 		' Connect to the remote host
-		If Not GNetConnect(gnet_host, ipAddress$, netgame_listen_port, 10000) Then
+		If Not GNetConnect(gnet_host, targetHost$, targetPort, 10000) Then
 			DebugLog("JoinNetGame: GNetConnect failed")
 			CloseGNetHost(gnet_host)
 			gnet_host = Null
@@ -541,6 +571,12 @@ Function CreateNetPlayer(sessionName$)
 				DebugLog("CreateNetPlayer: assigned id=" + netgame_player_id)
 			Else
 				DebugLog("CreateNetPlayer: assigned id not received")
+				Select GNetObjectState(gnet_player)
+					Case GNET_CREATED, GNET_MODIFIED, GNET_SYNCED
+						CloseGNetObject(gnet_player)
+				EndSelect
+				gnet_player = Null
+				Return 0
 			EndIf
 		EndIf
 	EndIf
@@ -652,8 +688,17 @@ Function GNet_UpdateRemotePlayers()
 	Local closed_objects:TList = GNetObjects(gnet_host, GNET_CLOSED)
 	For Local obj:TGNetObject = EachIn closed_objects
 		If gnet_remote_players.Contains(obj) Then
+			Local remote_id = GetGNetInt(obj, NETGAME_SLOT_ID)
+			If remote_id <= 0 Then remote_id = NetGame_GetRemoteAssignedId(obj)
 			gnet_remote_players.Remove(obj)
-			DebugLog("Remote object closed")
+			DebugLog("Remote object closed: id=" + remote_id)
+			If remote_id > 0 Then
+				If remote_id = NETGAME_HOST_ID Then
+					NetMsg_QueueMessage(102, "", remote_id, netgame_player_id, 1)
+				Else
+					NetMsg_QueueMessage(101, "", remote_id, 0, 1)
+				EndIf
+			EndIf
 		EndIf
 	Next
 
