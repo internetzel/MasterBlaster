@@ -36,7 +36,7 @@ Const C_ScreenX				=	800 	'|
 Const C_HalfScreenX   = C_ScreenX/2
 Const C_ScreenY				=	600  	'|Screen Size
 Const C_HalfScreenY   = C_ScreenY/2
-Const C_ScreenDepth		=	24   	'|
+Const C_ScreenDepth		=	32   	'|
 
 Const C_OffX					=	105  	' horizontal start position of the game map in pixels
 Const C_PlayerX				=	53		' horizontal size of a player frame in pixels
@@ -383,7 +383,7 @@ For Cmd$=EachIn AppArgs
 	If Left$(Lower$(Cmd$),6)="/port=" Then netgame_listen_port=Int(Mid$(Cmd$,7))
 Next
 
-Graphics 800,600,0',x',C_ScreenDepth
+Graphics C_ScreenX,C_ScreenY,C_ScreenDepth
 SetClsColor 0,0,0
 SetBlend ALPHABLEND
 Cls
