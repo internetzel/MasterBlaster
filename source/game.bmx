@@ -296,7 +296,7 @@ End Function
 '-----------------------------------------------------------------------------------------------
 Function GAME_CleanUp()
 
-SetClsColor 0,0,0
+If Test_Terminal=False Then SetClsColor 0,0,0
 For Player=EachIn PlayerCollection
 	Player.Bombs=1
 	Player.Fire=2

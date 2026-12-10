@@ -1,0 +1,6 @@
+bin/
+.bmx/
+*.log
+*.exe
+*.debug
+*.app/
