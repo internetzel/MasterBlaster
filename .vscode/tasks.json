@@ -40,6 +40,28 @@
 				"isDefault": false
 			},
 			"problemMatcher": []
+		},
+		{
+			"type": "shell",
+			"label": "Deploy: Windows portable folder",
+			"detail": "Builds a portable Windows x64 release folder using the SDK from the BlitzMax extension setting blitzmax.base.path",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-File",
+				"${workspaceFolder}\\deploy-windows.ps1",
+				"${config:blitzmax.base.path}\\bin\\bmk.exe"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"group": {
+				"kind": "build",
+				"isDefault": false
+			},
+			"problemMatcher": []
 		}
 	]
 }
