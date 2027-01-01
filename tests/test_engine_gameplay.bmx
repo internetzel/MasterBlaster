@@ -224,6 +224,10 @@ Function Test_PowerUpsAndCombatRules()
 
 	p1.x = 4 * C_ItemX
 	p1.y = 4 * C_ItemY - 10
+	p2.x = 5 * C_ItemX
+	p2.y = 5 * C_ItemY - 10
+	p3.x = 6 * C_ItemX
+	p3.y = 6 * C_ItemY - 10
 	Player = p1
 
 	' Collect Fire, Speed (clamped at MaxSpeed), Coin, Bag, Stop

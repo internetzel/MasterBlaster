@@ -1,0 +1,4 @@
+build/
+**/*.app
+**/.bmx
+**/.DS_Store

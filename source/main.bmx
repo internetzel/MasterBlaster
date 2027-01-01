@@ -9,6 +9,17 @@ Strict
 Import Collections.ObjectList
 Import BRL.GNet
 Import Image.GIF
+Import BRL.FileSystem
+
+' Inside a .app bundle the runtime sets the working directory to the
+' bundle's parent folder. Switch to the bundle's Resources directory so
+' relative resource paths (gfx/, font/, data/, ...) resolve correctly.
+Local BundlePos% = Instr(Lower$(AppFile), ".app/")
+If BundlePos% > 0 Then
+	Local BundleLen% = BundlePos% + 3
+	Local ResourcesDir$ = AppFile[..BundleLen%] + "/Contents/Resources"
+	If FileType(ResourcesDir$)=2 Then ChangeDir ResourcesDir$
+EndIf
 
 Graphics 800,600
 HideMouse()

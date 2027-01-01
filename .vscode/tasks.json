@@ -13,14 +13,33 @@
 			"quick": false,
 			"hidpi": true,
 			"architecture": "x64",
-			"target": "win32",
+			"target": "macos",
 			"debug": false,
 			"group": {
 				"kind": "build",
 				"isDefault": true
 			},
-			"gdb": false,
-			"output": "main.exe"
+			"gdb": true,
+			"output": "main.exe",
+			"upx": false,
+			"appstub": "brl.appstub"
+		},
+		{
+			"type": "shell",
+			"label": "Deploy: macOS app bundle",
+			"detail": "Builds MasterBlaster 2006.app using the SDK from the BlitzMax extension setting blitzmax.base.path",
+			"command": "${workspaceFolder}/deploy-macos.sh",
+			"args": [
+				"${config:blitzmax.base.path}/bin/bmk"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"group": {
+				"kind": "build",
+				"isDefault": false
+			},
+			"problemMatcher": []
 		}
 	]
 }
