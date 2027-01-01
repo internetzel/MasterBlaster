@@ -28,8 +28,9 @@
 			"type": "shell",
 			"label": "Deploy: macOS app bundle",
 			"detail": "Builds MasterBlaster 2006.app using the SDK from the BlitzMax extension setting blitzmax.base.path",
-			"command": "${workspaceFolder}/deploy-macos.sh",
+			"command": "/bin/bash",
 			"args": [
+				"${workspaceFolder}/deploy-macos.sh",
 				"${config:blitzmax.base.path}/bin/bmk"
 			],
 			"options": {

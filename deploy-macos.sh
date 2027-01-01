@@ -30,6 +30,8 @@ APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 STAGING_DIR="$BUILD_DIR/.staging"
 STAGING_APP="$STAGING_DIR/$APP_NAME"
 STAGING_BUNDLE="$STAGING_APP.app"
+ICONSET_DIR="$BUILD_DIR/$APP_NAME.iconset"
+ICNS_FILE="$BUILD_DIR/$APP_NAME.icns"
 ICON_SOURCE="$SCRIPT_DIR/masterblaster2006.png"
 MANUAL_DIR="$SCRIPT_DIR/oldmanual"
 
@@ -61,6 +63,7 @@ if [ ! -f "${MANUAL_FILES[0]}" ]; then
 fi
 
 mkdir -p "$BUILD_DIR"
+trap 'rm -rf "$STAGING_BUNDLE" "$ICONSET_DIR" "$ICNS_FILE"' EXIT
 
 # ---------------------------------------------------------------------------
 # Step 1: Generate high-resolution iconset from source icon (plain PNG)
@@ -75,7 +78,6 @@ if [ ! -f "$SOURCE_PNG" ]; then
     exit 1
 fi
 
-ICONSET_DIR="$BUILD_DIR/$APP_NAME.iconset"
 rm -rf "$ICONSET_DIR"
 mkdir -p "$ICONSET_DIR"
 
@@ -96,7 +98,6 @@ generate_icon "icon_256x256@2x.png"   512
 generate_icon "icon_512x512.png"      512
 generate_icon "icon_512x512@2x.png"   1024
 
-ICNS_FILE="$BUILD_DIR/$APP_NAME.icns"
 iconutil -c icns "$ICONSET_DIR" -o "$ICNS_FILE"
 echo "  Created: $ICNS_FILE"
 
@@ -147,7 +148,7 @@ cat > "$STAGING_BUNDLE/Contents/Info.plist" << PLIST_EOF
 	<key>CFBundleExecutable</key>
 	<string>$APP_NAME</string>
 	<key>CFBundleIconFile</key>
-	<string>$APP_NAME</string>
+	<string>$APP_NAME.icns</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.masterblaster.game2006</string>
 	<key>CFBundleName</key>
@@ -171,6 +172,8 @@ cat > "$STAGING_BUNDLE/Contents/Info.plist" << PLIST_EOF
 </dict>
 </plist>
 PLIST_EOF
+
+plutil -lint "$STAGING_BUNDLE/Contents/Info.plist"
 
 # ---------------------------------------------------------------------------
 # Step 4: Install the finished bundle
