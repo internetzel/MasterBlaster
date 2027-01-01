@@ -4,9 +4,9 @@ Builds a portable Windows x64 release folder for MasterBlaster 2006.
 
 .DESCRIPTION
 Uses the BlitzMax NG build tool supplied by the caller and copies the game
-resources alongside the executable in build\MasterBlaster 2006. Generates a
-temporary multi-size Windows icon from the project PNG for embedding in the
-executable.
+resources and PDF manuals alongside the executable in build\MasterBlaster
+2006. Generates a temporary multi-size Windows icon from the project PNG for
+embedding in the executable.
 
 .PARAMETER BmkPath
 Path to the BlitzMax NG build tool (bmk.exe).
@@ -25,6 +25,7 @@ $ExecutablePath = Join-Path $OutputDir "MasterBlaster 2006.exe"
 $SourceDir = Join-Path $ScriptDir "source"
 $IconPngPath = Join-Path $ScriptDir "masterblaster2006.png"
 $SourceIconPath = Join-Path $SourceDir "main.ico"
+$ManualDir = Join-Path $ScriptDir "oldmanual"
 $ResourceDirs = @("data", "font", "gfx", "config", "music", "sfx", "player", "video")
 
 function New-WindowsIcon {
@@ -122,6 +123,16 @@ if (-not (Test-Path -LiteralPath $IconPngPath -PathType Leaf)) {
     exit 1
 }
 
+if (-not (Test-Path -LiteralPath $ManualDir -PathType Container)) {
+    Write-Error "Manual directory not found: $ManualDir"
+    exit 1
+}
+$ManualFiles = @(Get-ChildItem -LiteralPath $ManualDir -Filter "*.pdf" -File)
+if ($ManualFiles.Count -eq 0) {
+    Write-Error "No PDF manuals found in: $ManualDir"
+    exit 1
+}
+
 if (Test-Path -LiteralPath $OutputDir) {
     Remove-Item -LiteralPath $OutputDir -Recurse -Force
 }
@@ -169,6 +180,13 @@ foreach ($Directory in $ResourceDirs) {
     else {
         Write-Warning "Resource directory '$Directory' not found, skipping."
     }
+}
+
+Write-Host ""
+Write-Host "=== Packing PDF manuals beside the executable ==="
+foreach ($Manual in $ManualFiles) {
+    Write-Host "  Packing: $($Manual.Name)"
+    Copy-Item -LiteralPath $Manual.FullName -Destination $OutputDir
 }
 
 Write-Host ""
